@@ -73,8 +73,32 @@ def bangun(p, h):
         for s in M.sel:
             if s["air"] is not None: M.tambah("Air " + s["nama"], "air", [("air", kotak(s["x0"], s["x1"], s["y0"], s["y1"], s["dasar"], s["air"]))])
             M.label.append(dict(teks=s["nama"].upper(), p=[(s["x0"] + s["x1"]) / 2, (s["y0"] + s["y1"]) / 2, s["atas"] + 1200]))
+    if p["letak"].get("putar"): putar_180(M)
     M.rekap = rekap(M); M.luar = [min(s["x0"] - s["t"] for s in M.sel), max(s["x1"] + s["t"] for s in M.sel), min(s["y0"] - s["t"] for s in M.sel), max(s["y1"] + s["t"] for s in M.sel)]
     return M
+
+
+def putar_180(M):
+    """putar seluruh model 180 derajat di denah: barat jadi timur, selatan jadi utara. Bentuk, volume, dan sambungan tidak berubah."""
+    X = min(s["x0"] - s["t"] for s in M.sel) + max(s["x1"] + s["t"] for s in M.sel); Y = min(s["y0"] - s["t"] for s in M.sel) + max(s["y1"] + s["t"] for s in M.sel)
+    t = lambda q: [X - q[0], Y - q[1], *q[2:]]; k = lambda b: [X - b[1], X - b[0], Y - b[3], Y - b[2], *b[4:]]
+    for b in M.benda:
+        for g in b["bagian"]: g["muka"] = [[t(q) for q in f] for f in g["muka"]]
+    for q in M.pasang: q["o"] = t(q["o"]); q["x"], q["z"] = ([-v[0], -v[1], v[2]] for v in (q["x"], q["z"]))
+    for s in M.sel: s["x0"], s["x1"], s["y0"], s["y1"] = X - s["x1"], X - s["x0"], Y - s["y1"], Y - s["y0"]
+    for q in M.label: q["p"] = t(q["p"])
+    for q in M.beton.values(): q["tambahan"], q["lubang"] = [k(b) for b in q["tambahan"]], [k(b) for b in q["lubang"]]
+    M.padat[:] = [([k(b) for b in a], [k(b) for b in l]) for a, l in M.padat]
+    for a, c in (("x", X), ("y", Y)):
+        if a in M.garis: n = [q for q, _ in M.garis[a]]; M.garis[a] = list(zip(n, sorted(c - v for _, v in M.garis[a])))
+    if M.__dict__.get("manhole"): M.manhole = [(n, X - b, X - a, Y - d, Y - c) for n, a, b, c, d in M.manhole]
+    J = M.jar
+    for n in J.net: n["jalur"] = [[t(q) for q in j] for j in n["jalur"]]
+    for r in J.ruas:
+        r["a"], r["c"] = t(r["a"]), t(r["c"])
+        if "u" in r: r["u"] = [-r["u"][0], -r["u"][1], r["u"][2]]
+    for q in J.alat + J.ujung + J.katup + J.selongsong: q["p"] = t(q["p"])
+    M.diputar = True
 
 
 def _tambahan(M, p):
@@ -193,10 +217,11 @@ def _bawaan(M, p, h):
     f += [[q(x3, y3, 0), q(x3, y4, 0), q(x3, y4, 350), q(x3, y3, 350)], [q(x3, y3, 0), q(x4, y3, 0), q(x4, y3, 350), q(x3, y3, 350)], [q(x4, y3, 0), q(x4, e0, 0), q(x4, y4, 0), q(x4, y4, 200), q(x4, e0, 200), q(x4, y3, 350)], [q(x3, y4, 0), q(c0, y4, 0), q(x4, y4, 0), q(x4, y4, 200), q(c0, y4, 200), q(x3, y4, 350)]]
     M.polih("Isian miring ekualisasi", "isi", "beton2", f, "Beton tumbuk, miring ke coakan pompa 40 x 40 x 20 cm")
     # sekat bata pemisah lemak di atas latei
-    for i, y in enumerate((y4 - W * .3475, y3 + W * .3525)):
+    ns = h["sekat_lemak"]
+    for i, y in enumerate((y4 - W * .3475, y3 + W * .3525) if ns == 2 else ((y3 + y4) / 2,)):
         yy = (y - 75, y + 75); zl = zg + 500
         M.solid(f"Balok latei sekat pemisah lemak {i + 1}", "sekat", "beton", [[x1, x2, *yy, zl, zl + 100]], [], "Beton 15 x 10 cm, 2D10, diangkur ke dinding"); M.solid(f"Sekat bata pemisah lemak {i + 1}", "sekat", "bata", [[x1, x2, *yy, zl + 100, ze]], [], "Setengah bata 1:3, plester kedap dua sisi")
-    M.volume["Luas sekat bata"] = 2 * D["gt"] * (ze - zg - 600) / 1e6
+    M.volume["Luas sekat bata"] = ns * D["gt"] * (ze - zg - 600) / 1e6
 
     # ---- media, tube settler, sekat klorin
     def media(n, xa, xb, ya, yb, w):
@@ -269,7 +294,7 @@ def _bawaan(M, p, h):
     ry = y3 + 850
     J = M.jar = Jaringan(M, M.padat, [(x4, x5, ry - 95, ry + 115), (x7 + 300, bp[1], 0, bp[3] + 100), (-250, 0, 500, 600)]); P, it, uj = J.pipa, J.it, J.uj
     gx = (x1 + x2) / 2; ai = E["air_gt"]
-    if not p["sistem"]["unit_depan"]: P("Pipa masuk air limbah", "limbah", "p_limbah", 114, [[gx, y5 + 1200, ai], [gx, y4 - 150, ai], [gx, y4 - 150, ai - 300]], dari="Luar", ke="GT")
+    if not p["sistem"]["unit_depan"]: P("Pipa masuk air limbah", "limbah", "p_limbah", 114, [[-1200, y4 - 150, ai], [x1 + 150, y4 - 150, ai], [x1 + 150, y4 - 150, ai - 300]] if p["letak"].get("masuk") == "samping" else [[gx, y5 + 1200, ai], [gx, y4 - 150, ai], [gx, y4 - 150, ai - 300]], dari="Luar", ke="GT")
     P("Pipa pemisah lemak ke ekualisasi", "limbah", "p_limbah", 165, [[x2 - 215, y3 + 250, zg + 450], [x2 - 215, y3 + 250, ai - 50], [x3 + 150, y3 + 250, ai - 50]], dari="GT", ke="EQ")
     zb = za + 650; rb = y3 + 1010; yk = bx[2] - 130; xs = bx[0] - 70; xd = x4 - 60
     P("Pipa tekan pompa ekualisasi", "limbah", "p_limbah", 60, [[px, py, pz], [px, py, 1000], [xd, py, 1000], [xd, ry, 1000], [xd, ry, za + 45], [xs, ry, za + 45], [xs, ry, zb]], [[xs, ry, zb], [xs, yk, zb], [xs, yk, za + 45], [xd, yk, za + 45], [xd, yk, ze - 28]], dari="P-101", ke="BX-101 dan balik ke EQ")
@@ -336,7 +361,9 @@ def _bawaan(M, p, h):
         M.volume["Selang klorin (m)"] = 2 * ((abs(b_) + (a - hxk) + y1 + 600 + 830) / 1000)
     # keluar: leher naik supaya meter selalu penuh, ujung ke drainase
     ox, oy, oz, xd = x1 + 280, 550, 180, -200; y9, y8 = -675, -865
-    P("Pipa keluar ke drainase", "limbah", "p_filter", 60, [[ox, oy, 0], [ox, oy, oz], [xd, oy, oz], [xd, y9, oz], [xd, y9, 550], [xd, y8, 550], [xd, y8, 150], [xd, y8 - 1500, 120]], dari="PN2", ke="Drainase")
+    jauh = p["letak"].get("keluar_x")      # ujung pipa keluar digeser ke x ini, ditanam di depan dudukan filter
+    ekor = [[xd, y8, 150], [xd, y8 - 1500, 120]] if jauh is None else [[xd, y8, -400], [xd, pad[2] - 165, -400], [jauh, pad[2] - 165, -400], [jauh, pad[2] - 600, -400]]
+    P("Pipa keluar ke drainase", "limbah", "p_filter", 60, [[ox, oy, 0], [ox, oy, oz], [xd, oy, oz], [xd, y9, oz], [xd, y9, 550], [xd, y8, 550], *ekor], dari="PN2", ke="Drainase")
     P("Lubang udara pipa keluar", "limbah", "p_filter", 34, [[xd, y9, 550], [xd, y9, 1100], [xd, y9 + 100, 1100], [xd, y9 + 100, 1030]], dari="", ke="")
     it("valve", xd, 410, oz, kode="V-401"); it("meter", xd, -120, oz, [0, 0, 1], "FQ-401")
     M.tambah("Kran sampel 1/2 inci", "limbah", [("abu", tabung([[xd, y9, 330], [xd, y9, 370]], 74)), ("kuningan", tabung([[xd - 30, y9, 350], [xd - 110, y9, 350], [xd - 110, y9, 310]], 21, 12, 8)), ("merah", kotak(xd - 105, xd - 55, y9 - 6, y9 + 6, 385, 391))], "Titik ambil contoh air")
@@ -348,8 +375,11 @@ def _bawaan(M, p, h):
         k = [("galv", kotak(*q, za, za + 50)) for q in ((a - 50, b_ + 50, c - 50, c), (a - 50, b_ + 50, d, min(d + 50, y5)), (a - 50, a, c, d), (b_, b_ + 50, c, d))] + [("baja", kotak(a - 55, b_ + 55, c - 55, min(d + 55, y5), za + 50, za + 56))]
         k += [("kuning", tabung([[(a + b_) / 2 - 70, yy, za + 56], [(a + b_) / 2 - 70, yy, za + 90], [(a + b_) / 2 + 70, yy, za + 90], [(a + b_) / 2 + 70, yy, za + 56]], 12, 15, 8)) for yy in (c + 90, d - 90)]
         M.tambah(f"Manhole {n} {b_ - a:.0f} x {d - c:.0f}", "manhole", k)
-    M.manhole = mh; l1 = min(x5 + 2530, x7 - 300); l0 = l1 - 800; b_, d, m, q_ = x7 - 100, y5 - 75, (y2 + y3) / 2, (x4 + x5) / 2; r1, r2 = cw + 50, ae[1] - 50; g0, g1 = x3 + 50, x3 + 850
-    runs = [([[l1, d], [b_, d], [b_, m], [r2, m]], za), ([[r2, y1 - T / 2], [r1, y1 - T / 2], [r1, m], [q_, m], [q_, d], [l0, d]], za), ([[x4 - 60, d], [g1, d]], ze), ([[g0, d], [75, d], [75, y3 + 160]], ze)]; k = []
+    M.manhole = mh; depan = p["letak"].get("tangga") == "depan"; l1 = min(x5 + 2530, x7 - 300); l0 = l1 - 800; b_, d, m, q_ = x7 - 100, y5 - 75, (y2 + y3) / 2, (x4 + x5) / 2; r1, r2 = cw + 50, ae[1] - 50; g0, g1 = x3 + 50, x3 + 850
+    if depan:      # bordes di depan pelat injak aerasi, turun ke arah blower
+        l0, l1 = r1, r1 + 800
+        if h["pasir"] and l0 < pad[1] + 50: raise SystemExit("Tangga depan menabrak dudukan filter. Pakai letak.tangga = belakang.")
+    runs = ([([[r1, y1 - T / 2], [r1, m], [q_, m], [q_, d], [b_, d], [b_, m], [r2, m]], za)] if depan else [([[l1, d], [b_, d], [b_, m], [r2, m]], za), ([[r2, y1 - T / 2], [r1, y1 - T / 2], [r1, m], [q_, m], [q_, d], [l0, d]], za)]) + [ ([[x4 - 60, d], [g1, d]], ze), ([[g0, d], [75, d], [75, y3 + 160]], ze)]; k = []
     for rr, zr in runs:
         for hh_ in (1100, 550): k.append(("kuning", tabung([[x, y, zr + hh_] for x, y in rr], 42 if hh_ == 1100 else 34, 40, 10)))
         for i, (s_, e_) in enumerate(zip(rr, rr[1:])):
@@ -363,7 +393,9 @@ def _bawaan(M, p, h):
     for y in (y5, y5 + 790): k.append(("galv", hadapkan([[[u, y, v] for u, v in pr], [[u, y + 10, v] for u, v in pr]] + [[[pr[i][0], y, pr[i][1]], [pr[(i + 1) % 5][0], y, pr[(i + 1) % 5][1]], [pr[(i + 1) % 5][0], y + 10, pr[(i + 1) % 5][1]], [pr[i][0], y + 10, pr[i][1]]] for i in range(5)])))
     e_, rr = l0 - 1750, y5 + 780
     k += [("kuning", tabung([[l1 - 20, y5 + 20, za + q], [l1 - 20, rr, za + q], [l0, rr, za + q], [e_, rr, ht + q]], 38, 40, 10)) for q in (1000, 500)] + [("kuning", silinder(x, rr, a, b, 38, 10)) for x, a, b in ((l1 - 20, za, za + 1000), (l0, za, za + 1000), (e_, 0, ht + 1000))]
-    M.tambah(f"Tangga luar ke {za / 1000:+.2f}".replace(".", ","), "akses", k, "Baja galvanis, sisi utara"); M.solid("Tapak kaki tangga", "pad", "beton", [[x - 200, x + 200, y5 + 570, y5 + 970, -200, 5] for x in (l0 + 30, l1 - 30)] + [[l0 - 1980, l0 - 1670, y5, y5 + 830, -200, 5]], [], "Beton tanpa tulangan")
+    kaki = [[x - 200, x + 200, y5 + 570, y5 + 970, -200, 5] for x in (l0 + 30, l1 - 30)] + [[l0 - 1980, l0 - 1670, y5, y5 + 830, -200, 5]]
+    if depan: k = [(bh, [[[l0 + l1 - x, y5 - y, z] for x, y, z in f] for f in mk]) for bh, mk in k]; kaki = [[l0 + l1 - b, l0 + l1 - a, y5 - d_, y5 - c, e, f] for a, b, c, d_, e, f in kaki]
+    M.tambah(f"Tangga luar ke {za / 1000:+.2f}".replace(".", ","), "akses", k, "Baja galvanis"); M.solid("Tapak kaki tangga", "pad", "beton", kaki, [], "Beton tanpa tulangan")
     for t, x, y in (("PEMISAH LEMAK", (x1 + x2) / 2, (y3 + y4) / 2), ("EKUALISASI", (x3 + x4) / 2, (y3 + y4) / 2), ("PRA-SED", (x5 + ps[0]) / 2, y3 + W * .7), ("ANAEROB", (ps[1] + x6) / 2, (y3 + y4) / 2), ("AERASI", (x5 + ae[0]) / 2, yc), ("SEDIMENTASI", (x3 + x4) / 2, yc), ("PENAMPUNG 1", (x1 + x2) / 2, (pn[1] + y2) / 2), ("PENAMPUNG 2", (x1 + x2) / 2, (y1 + pn[0]) / 2)): M.label.append(dict(teks=t, p=[x, y, za + 1300]))
     M.jangkau = dict(pijak=[(x5, x6, y3, y4, za), (cw, ae[0], y1, y2, za), (x4, x7, y2, y3, za), (-2000, pad[1] + 1500, -3000, pad[2], 0), (-2000, 0, -3000, y5 + 2000, 0), (x7, x7 + 3000, -1000, y5, 0)])
 

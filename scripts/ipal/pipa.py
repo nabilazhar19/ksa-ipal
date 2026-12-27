@@ -223,6 +223,8 @@ class Jaringan:
                 if -1 < t < s["l"] + 1 and panjang(kurang(w, kali(s["u"], t))) < 2: ps.append((t, t + q["l"]))
             for i in range(k):
                 m, r, best = s["l"] * (i + .5) / k, s["l"] * .5 / k, None
+                p = tambah(s["a"], kali(s["u"], m))
+                if p[2] < -150 and not self.m.di_tapak(p[0], p[1]): continue      # pipa tertanam di luar bak tidak butuh klem
                 for g0 in sorted((j * 40.0 for j in range(-int(r / 40), int(r / 40) + 1)), key=abs):
                     if best and abs(g0) * .5 > best[0]: break
                     t = m + g0

@@ -20,6 +20,7 @@ BAWAAN = {
     "sistem": {"filter_pasir": "auto", "filter_karbon": "auto", "klorin": True, "unit_depan": [], "blower_jalan": 1, "blower_cadangan": 1},
     "ukuran": {},          # paksa ukuran: lebar, gt, eq, presed, anaerob, aerob, sed (mm) dan elevasi
     "struktur": {"fc": 30, "fy": 420, "t_dinding": 200, "t_sekat": 150, "t_dasar": 250, "t_tutup": 120},
+    "letak": {"putar": 0, "tangga": "belakang", "masuk": "belakang", "keluar_x": None},   # susunan bawaan: putar 0 atau 180 derajat, tangga "belakang" atau "depan" (sisi filter), pipa masuk "belakang" atau "samping", ujung pipa keluar. Koordinat di tambahan ditulis sebelum diputar
     "tambahan": {"sel": [], "sekat": [], "tutup": [], "alat": [], "pipa": []},   # bentuk bebas di luar susunan bawaan
     "susunan": "bawaan",   # "bawaan" atau "bebas" (semua bak diambil dari tambahan)
     "rab": {"persen_umum_untung": 10, "ppn": 11, "file_harga": None},
@@ -29,7 +30,7 @@ BAWAAN = {
 }
 
 # hasil -> bagian data yang dipakainya. Kalau bagian itu berubah, hasil ditandai harus dibuat ulang.
-_DESAIN = ["limbah", "debit", "buangan", "baku_mutu_khusus", "pipa_masuk", "sistem", "ukuran", "tambahan", "susunan", "struktur", "tanah"]
+_DESAIN = ["limbah", "debit", "buangan", "baku_mutu_khusus", "pipa_masuk", "sistem", "ukuran", "letak", "tambahan", "susunan", "struktur", "tanah"]
 _JUDUL = ["nama", "pemilik", "lokasi", "perusahaan"]
 HASIL = {
     "outline": _DESAIN + _JUDUL + ["lahan", "listrik", "budget", "asumsi", "tanya_terbuka"],

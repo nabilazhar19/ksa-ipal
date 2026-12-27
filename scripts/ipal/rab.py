@@ -135,9 +135,9 @@ def tulis_xlsx(L, file, info=()):
                 angka = isinstance(v, (int, float)) or isinstance(v, str) and v.startswith("="); c = s.cell(i, j, v); atas = i < (kepala or 2)
                 c.font = huruf(size=16, bold=True, color=AKSEN) if i == 1 else huruf(color="65727B") if atas and kepala else huruf()
                 c.alignment = Alignment(horizontal="left" if atas and kepala else rata[j - 1] or ("right" if angka and not (nm == "AHSP" and j in (2, 3)) else "left"), vertical="center", wrap_text=i >= (kepala or 1) and isinstance(v, str) and not angka, indent=1 if kepala and i > kepala and not rata[j - 1] else 0)
-                if angka: c.number_format = "#,##0.00" if (nm, K(j)) in (("RAB", "E"), ("Volume", "D"), ("BBS", "I"), ("BBS", "J"), ("Rincian Luar", "C")) else "0.0000" if nm == "AHSP" and j == 4 else "0.0%" if nm == "Rekap" and j == 4 else "#,##0"
+                if angka: c.number_format = "#,##0.00" if (nm, K(j)) in (("Volume", "D"), ("BBS", "I"), ("BBS", "J")) or kepala and j <= len(K0) and K0[j - 1] == "Volume" and i > kepala else "0.0000" if nm == "AHSP" and j == 4 else "0.0%" if nm.startswith("Rekap") and K0[j - 1:j] == ["Porsi"] else "#,##0"
             ada = b and any(v not in (None, "") for v in b)
-            if kepala and i > kepala and ada and not (nm == "Rekap" and i > l.get("akhir", 10 ** 6)):
+            if kepala and i > kepala and ada and not (nm.startswith("Rekap") and i > l.get("akhir", 10 ** 6)):
                 for j in range(1, n + 1): s.cell(i, j).border = Border(bottom=garis("DFE4E7"))
             if i == kepala:
                 s.row_dimensions[i].height = 30
@@ -158,7 +158,7 @@ def tulis_xlsx(L, file, info=()):
         s.row_dimensions[1].height = 26
         if kepala: s.freeze_panes = s.cell(kepala + 1, 1); s.print_title_rows = f"{kepala}:{kepala}"
         tegak = sum(l["lebar"]) < 110; s.page_setup.orientation = "portrait" if tegak else "landscape"; s.page_setup.paperSize = 9; s.page_setup.fitToWidth = 1; s.page_setup.fitToHeight = 0; s.sheet_properties.pageSetUpPr.fitToPage = True
-        m = s.page_margins; m.left = m.right = .55; m.top = .6; m.bottom = .7; s.print_options.horizontalCentered = True; s.oddFooter.left.text = l["sel"][1][0] if len(l["sel"]) > 1 and l["sel"][1] and nm in ("Rekap", "RAB") else nm; s.oddFooter.right.text = "Halaman &P dari &N"; s.oddFooter.left.size = s.oddFooter.right.size = 8
+        m = s.page_margins; m.left = m.right = .55; m.top = .6; m.bottom = .7; s.print_options.horizontalCentered = True; s.oddFooter.left.text = l["sel"][1][0] if len(l["sel"]) > 1 and l["sel"][1] and nm.startswith(("Rekap", "RAB")) else nm; s.oddFooter.right.text = "Halaman &P dari &N"; s.oddFooter.left.size = s.oddFooter.right.size = 8
     w.save(file); return file
 
 

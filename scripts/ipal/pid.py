@@ -96,7 +96,7 @@ def _bawaan(P, p, h, M, V):
     l = P.l; D = h["D"]; Y = 196; H = 46; ada = lambda k: k in P.k; y0 = Y
     depan = p["sistem"]["unit_depan"]; x = 38
     P.pipa("limbah", (14, Y + 38), (x, Y + 38), uk=(14, Y + 39.2, "Dari unit depan, PL-0100" if depan else "Air limbah masuk " + UK.get(p["pipa_masuk"].get("od", 114), '4"')))
-    P.bak(38, Y, 24, H, "Pemisah lemak", f"{_f(V['gt'])} m³", sekat=[(.33, .25, 1), (.66, .25, 1)]); P.pipa("limbah", (59, Y + 15), (59, Y + 35), (70, Y + 35), uk=(62.6, Y + 36, '6"'))
+    P.bak(38, Y, 24, H, "Pemisah lemak", f"{_f(V['gt'])} m³", sekat=[(.33, .25, 1), (.66, .25, 1)] if h["sekat_lemak"] == 2 else [(.5, .25, 1)]); P.pipa("limbah", (59, Y + 15), (59, Y + 35), (70, Y + 35), uk=(62.6, Y + 36, '6"'))
     P.bak(68, Y, 36, H, "Ekualisasi", f"{_f(V['eq'])} m³"); P.alat(96, Y + 6, "pompa", "", r=2.6); l.teks(91, Y + 5.4, "P-101", "label", "kanan", True)
     # tekan ke boks pembagi
     P.pipa("limbah", (96, Y + 8.6), (96, Y + 62), (104, Y + 62), panah=False); P.katup("CV-101", 96, Y + 20, True, -1); P.pipa("limbah", (104, Y + 62), (115, Y + 62), (115, Y + 57)); P.katup("V-101", 106, Y + 62)
