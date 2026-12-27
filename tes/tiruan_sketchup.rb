@@ -19,6 +19,7 @@ module Geom
     def angle_between(o) = Math.acos((dot(o) / length / o.length).clamp(-1, 1))
   end
   class Point3d
+    def to_a = a
     attr_reader :x, :y, :z
     def initialize(x, y, z) = (@x, @y, @z = x.to_f, y.to_f, z.to_f)
     def offset(v, l) = Point3d.new(@x + v.x / v.length * l, @y + v.y / v.length * l, @z + v.z / v.length * l)
@@ -27,6 +28,7 @@ module Geom
   class Transformation
     attr_reader :o, :x, :y, :z
     def self.axes(o, x, y, z) = allocate.tap { |t| t.set(o, x, y, z) }
+    def self.translation(_v) = allocate
     def set(o, x, y, z)
       raise 'sumbu tidak tegak lurus' if [x.dot(y), y.dot(z), x.dot(z)].any? { |v| v.abs > 0.01 }
       raise 'sumbu terbalik' if (x * y).dot(z) < 0.9
@@ -49,6 +51,7 @@ module Geom
   class Transformation2d; def self.rotation(*) = new; end
 end
 Z_AXIS = Geom::Vector3d.new(0, 0, 1)
+TextAlignLeft = 0
 
 module Sketchup
   class Color; def initialize(*c) = (raise "warna #{c}" unless c.all? { |v| (0..255).cover?(v) }); end
@@ -58,7 +61,7 @@ module Sketchup
   end
   class Entity; include Atribut; attr_accessor :layer, :name, :material; end
   Batas = Struct.new(:min, :max)
-  class Edge < Entity; attr_accessor :faces, :soft, :smooth; def initialize = @faces = []; end
+  class Edge < Entity; attr_accessor :faces, :soft, :smooth, :hidden; def initialize = @faces = []; end
   class Face < Entity
     attr_reader :normal, :titik
     def initialize(p, m)
@@ -75,6 +78,7 @@ module Sketchup
   class Text < Entity; end
   class SectionPlane < Entity; end
   class Group < Entity
+    def transform!(_t) = self
     def entities = @e ||= Entities.new
     def definition = Struct.new(:entities).new(entities)
     def bounds = entities.kotak
@@ -93,6 +97,7 @@ module Sketchup
     def add_group = Group.new.tap { |g| @l << g }
     def add_instance(d, t) = Instance.new(d, t).tap { |g| @l << g; d.instances << g }
     def add_text(_s, _p) = Text.new.tap { |g| @l << g }
+    def add_3d_text(*_a) = true
     def add_section_plane(_p) = SectionPlane.new.tap { |g| @l << g }
     def add_faces_from_mesh(m, _h, b, _c)
       m.poli.each do |p|

@@ -38,15 +38,16 @@ def susun(p, h, M, S, folder, judul):
         if "harga" in v:
             r = v["harga"]; k = next((q for q in _kode_pipa(r) if q in H), None)
             if not k: k = _kode_pipa(r)[0]; H[k] = dict(uraian=v["uraian"], satuan=v["satuan"], harga=0, catatan="PENDING harga"); peringatan.append(f"Belum ada harga: {v['uraian']}")
-            m = r["jenis"] == "Pipa"; v["ahs"] = "X." + v["kode"]; A[v["ahs"]] = dict(kode=v["ahs"], nama=v["uraian"] + " terpasang", satuan=v["satuan"], komponen=[["L.01", .08 if m else .05], ["L.02", .12 if m else .08], [k, 1.1 if m else 1]])
+            m = r["jenis"] == "Pipa"; v["ahs"] = f"AP.{int(v['kode'][4:]) + 1:02d}"; A[v["ahs"]] = dict(kode=v["ahs"], nama=v["uraian"] + " terpasang", satuan=v["satuan"], komponen=[["L.01", .08 if m else .05], ["L.02", .12 if m else .08], [k, 1.1 if m else 1]])
         if "alat" in v:
             k = "E." + str(v["alat"].get("bq") or v["alat"]["kode"])
             if k not in H: H[k] = dict(uraian=v["alat"]["nama"], satuan="unit", harga=0, catatan="PENDING harga"); peringatan.append(f"Belum ada harga: {v['alat']['nama']}")
-            kecil = v["alat"].get("bq") == "diffuser"; v["ahs"] = "X." + v["kode"]; A[v["ahs"]] = dict(kode=v["ahs"], nama=v["uraian"] + " terpasang", satuan="unit", komponen=[["L.01", .1 if kecil else 1], ["L.02", .1 if kecil else 1], [k, 1]])
+            kecil = v["alat"].get("bq") == "diffuser"; v["ahs"] = "AE." + v["alat"]["kode"]; A[v["ahs"]] = dict(kode=v["ahs"], nama=v["uraian"] + " terpasang", satuan="unit", komponen=[["L.01", .1 if kecil else 1], ["L.02", .1 if kecil else 1], [k, 1]])
     vk = lambda k: idx.get(k); pakai = []
     def it(u, kv, ahs, spek=""): return dict(u=u, v=kv, ahs=ahs, spek=spek) if kv in idx and V[idx[kv] - 5]["nilai"] > 0 else None
     besi = lambda *el: dict(u="Pembesian ulir", besi=el, ahs="B.03", spek="Dari bar bending schedule") if S and any(b["elemen"] in el for b in S["bbs"]) else None
     ls = lambda k: dict(u=LS[k][0], ls=LS[k]) if k in LS else None
+    luar = lambda v: v["alat"].get("bab") == "luar"
     I = [("I", "PERSIAPAN", [ls("mobilisasi"), it("Pembersihan dan pengukuran", "lahan", "T.01"), ls("sondir") if not p["tanah"]["ada_sondir"] else None, ls("k3")]),
          ("II", "PEKERJAAN TANAH", [it("Galian tanah", "galian", "T.02"), it("Pengeringan galian", "kering", "T.05", "Tidak boleh berhenti sebelum semua dinding tersambung"), it("Urugan kembali dipadatkan", "urugan", "T.03"), it("Buang sisa tanah", "buang", "T.04")]),
          ("III", "STRUKTUR BETON", [("Pelat dasar dan dudukan", [it("Lantai kerja 5 cm", "lk", "B.01"), it("Beton pelat dasar", "beton_dasar", "B.02"), it("Beton dudukan alat", "beton_pad", "B.02"), besi("Pelat dasar", "Dudukan alat"), it("Bekisting tepi", "bek_dasar", "B.04")]),
@@ -55,9 +56,10 @@ def susun(p, h, M, S, folder, judul):
          ("IV", "ISIAN DAN PASANGAN DALAM BAK", [it("Rolag bata kerucut", "rolag", "I.01"), it("Isian sirtu-semen", "sirtu", "I.02"), it("Adukan sudut 20 x 20 cm", "adukan", "I.03"), it("Beton isian miring", "isian", "I.04"), it("Sekat setengah bata", "bata", "I.05"), it("Balok latei", "latei", "I.04"), it("Plester kedap kerucut dan sekat", "plester_k", "F.01")]),
          ("V", "PERPIPAAN", [("Pipa", [it(v["uraian"], v["kode"], v["ahs"]) for v in V if "harga" in v and v["harga"]["jenis"] == "Pipa"]), ("Katup dan alat ukur", [it(v["uraian"], v["kode"], v["ahs"]) for v in V if "harga" in v and v["harga"]["jenis"] in ("Ball valve", "Check valve", "Foot valve", "Meter air", "Pressure gauge")]),
                              ("Fitting, klem, dan selongsong", [it(v["uraian"], v["kode"], v["ahs"]) for v in V if "harga" in v and v["harga"]["jenis"] not in ("Pipa", "Ball valve", "Check valve", "Foot valve", "Meter air", "Pressure gauge")]), ("Pengujian", [it("Selang dosing klorin", "selang", "S.05"), ls("uji_pipa")])]),
-         ("VI", "SISTEM IPAL", [("Peralatan", [dict(u=v["uraian"], v=v["kode"], ahs=v["ahs"], spek=v["alat"]["spek"]) for v in V if "alat" in v]), ("Media", [it("Media sarang tawon", "media", "S.01"), it("Rangka siku galvanis", "rangka", "S.02"), it("Tube settler", "settler", "S.03"), it("Sekat PVC kontak klorin", "pvc", "S.04")]), ("Menjalankan sistem", [ls("startup"), ls("lab"), ls("asbuilt")])]),
-         ("VII", "LISTRIK", [it("Sambungan listrik tiap alat", "titik", "S.06")]),
-         ("VIII", "PENYELESAIAN", [it("Pelapis kedap dalam bak", "kedap", "F.02"), it("Acian dinding luar", "plester", "F.01"), it("Cat dinding luar", "plester", "F.03"), it("Railing tinggi 1,10 m", "railing", "F.04"), it("Tangga baja galvanis", "tangga", "F.05"), it("Tutup manhole", "manhole", "F.06"), it("Kanopi filter dan panel", "kanopi", "F.07")])]
+         ("VI", "SISTEM IPAL", [("Peralatan", [dict(u=v["uraian"], v=v["kode"], ahs=v["ahs"], spek=v["alat"]["spek"]) for v in V if "alat" in v and not luar(v)]), ("Media", [it("Media sarang tawon", "media", "S.01"), it("Rangka siku galvanis", "rangka", "S.02"), it("Tube settler", "settler", "S.03"), it("Sekat PVC kontak klorin", "pvc", "S.04")]), ("Menjalankan sistem", [ls("startup"), ls("lab"), ls("asbuilt")])]),
+         ("VII", "PEKERJAAN DI LUAR AREA IPAL", [dict(u=v["uraian"], v=v["kode"], ahs=v["ahs"], spek=v["alat"]["spek"]) for v in V if "alat" in v and luar(v)]),
+         ("VIII", "LISTRIK", [it("Sambungan listrik tiap alat", "titik", "S.06")]),
+         ("IX", "PENYELESAIAN", [it("Pelapis kedap dalam bak", "kedap", "F.02"), it("Acian dinding luar", "plester", "F.01"), it("Cat dinding luar", "plester", "F.03"), it("Railing tinggi 1,10 m", "railing", "F.04"), it("Tangga baja galvanis", "tangga", "F.05"), it("Tutup manhole", "manhole", "F.06"), it("Kanopi filter dan panel", "kanopi", "F.07")])]
     L = {}
     # ---- Harga Dasar
     dipakai = set()
@@ -78,7 +80,7 @@ def susun(p, h, M, S, folder, judul):
         i = len(R) + 1; R.append([None, "Jumlah biaya langsung", None, None, None, f"=SUM(F{a0}:F{i - 1})"]); R.append([None, "Biaya umum dan keuntungan", None, None, None, f"=F{i}*$F$2/100"]); R.append([None, "Harga satuan", None, None, None, f"=ROUND(F{i}+F{i + 1},0)"]); HS[a] = i + 2; tebal.append(i + 2); R.append([])
     L["AHSP"] = dict(lebar=[34, 52, 12, 12, 18, 18], sel=R, tebal=tebal, isian=["F2"])
     # ---- Volume
-    L["Volume"] = dict(lebar=[14, 50, 10, 14, 60, 20], kepala=4, sel=[["VOLUME PEKERJAAN"], ["Dihitung dari model data revisi " + f"{p['revisi']:02d}"], [], ["Kode", "Uraian", "Satuan", "Nilai", "Cara hitung", "Sumber"]] + [[v["kode"], v["uraian"], v["satuan"], v["nilai"], v["cara"], v["sumber"]] for v in V])
+    L["Volume"] = dict(lebar=[14, 50, 10, 14, 60, 20], kepala=4, sel=[["VOLUME PEKERJAAN"], ["Dihitung dari model data revisi " + f"{p['revisi']:02d}"], [], ["Kode", "Uraian", "Satuan", "Nilai", "Cara hitung", "Sumber"]] + [[f"V.{i:03d}", v["uraian"], v["satuan"], v["nilai"], v["cara"], v["sumber"]] for i, v in enumerate(V, 1)])
     # ---- BBS
     if S:
         q = [["BAR BENDING SCHEDULE"], ["Panjang potong sudah dikurangi susut bengkokan 2 x diameter tiap bengkokan"], [], ["Kode", "Elemen", "Diameter", "Jarak", "Bentuk", "Kaki (mm)", "Jumlah", "Potong (mm)", "Total (m)", "Berat (kg)"]]
@@ -92,9 +94,11 @@ def susun(p, h, M, S, folder, judul):
         elif "besi" in q: R.append([no, q["u"], q["spek"], "kg", "=" + "+".join(f'SUMIF(BBS!$B:$B,"{e}",BBS!$J:$J)' for e in q["besi"]), f"=AHSP!F{HS['B.03']}", j, "B.03"])
         else: v = V[idx[q["v"]] - 5]; R.append([no, q["u"], q.get("spek", ""), v["satuan"], f"=Volume!D{idx[q['v']]}", f"=AHSP!F{HS[q['ahs']]}", j, q["ahs"]])
         baris.append(i)
-    for no, nm, q in I:
+    romawi = iter(("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"))
+    for _, nm, q in I:
         q = [(x[0], [z for z in x[1] if z]) if isinstance(x, tuple) else x for x in q if x]; q = [x for x in q if not isinstance(x, tuple) or x[1]]
         if not q: continue
+        no = next(romawi)
         R.append([no, nm]); bg.append(len(R)); baris = []; n = 0
         for x in q:
             n += 1
@@ -102,39 +106,59 @@ def susun(p, h, M, S, folder, judul):
                 R.append([n, x[0]]); tebal.append(len(R))
                 for k, z in enumerate(x[1]): tulis(z, chr(97 + k) if k < 26 else "a" + chr(97 + k - 26), baris)
             else: tulis(x, n, baris)
-        R.append([None, f"Jumlah {nm.lower()}", None, None, None, None, f"=SUM(G{baris[0]}:G{baris[-1]})"]); sub.append(len(R)); tebal.append(len(R)); rk.append((no, nm, len(R))); R.append([])
+        R.append([None, f"Jumlah {nm.lower()}".replace("ipal", "IPAL"), None, None, None, None, f"=SUM(G{baris[0]}:G{baris[-1]})"]); sub.append(len(R)); tebal.append(len(R)); rk.append((no, nm, len(R))); R.append([])
     i = len(R) + 1; R += [[None, "Jumlah", None, None, None, None, "=" + "+".join(f"G{s}" for s in sub)], [None, f"PPN {p['rab']['ppn']:g}%", None, None, None, None, f"=G{i}*{p['rab']['ppn'] / 100}"], [None, "Total", None, None, None, None, f"=G{i}+G{i + 1}"], [None, "Dibulatkan", None, None, None, None, f"=ROUNDUP(G{i + 2}/1000000,0)*1000000"]]; tebal += [i, i + 2, i + 3]
-    L["RAB"] = dict(lebar=[7, 48, 52, 10, 12, 20, 22, 16], kepala=6, sel=R, tebal=tebal, bagian=bg)
+    L["RAB"] = dict(lebar=[6, 46, 44, 9, 10, 17, 18, 13], kepala=6, sel=R, tebal=tebal, bagian=bg)
     # ---- Rekap
     q = [["REKAPITULASI"], [judul], [cat], [], ["No.", "Pekerjaan", "Jumlah (Rp)", "Porsi"]]; a0 = 6
     for no, nm, r in rk: q.append([no, nm.capitalize().replace("ipal", "IPAL"), f"=RAB!G{r}", f"=C{len(q) + 1}/RAB!$G${i}"])
     n = len(q); q += [[None, "Jumlah", f"=SUM(C6:C{n})"], [None, f"PPN {p['rab']['ppn']:g}%", f"=RAB!G{i + 1}"], [None, "Total dibulatkan", f"=RAB!G{i + 3}"], [], [None, "Biaya per m3/hari", f"=C{n + 3}/{h['Q']}"], [None, "Selisih rekap dan RAB (harus 0)", f"=C{n + 1}-RAB!G{i}"]]
     if p["budget"]: q.append([None, "Budget user", p["budget"]]); q.append([None, "Sisa budget", f"=C{len(q)}-C{n + 3}"])
-    q += [[], [None, "Belum termasuk: pembebasan lahan, sambungan listrik baru, jalan akses, izin lingkungan, dan pondasi khusus bila tanah lunak."], [None, "Harga alat wajib dikonfirmasi dengan penawaran resmi."]]; L["Rekap"] = dict(lebar=[7, 60, 24, 10], kepala=5, sel=q, tebal=[n + 1, n + 3], porsi=True)
+    q += [[], [None, "Belum termasuk: pembebasan lahan, sambungan listrik baru, jalan akses, izin lingkungan, dan pondasi khusus bila tanah lunak."], [None, "Harga alat wajib dikonfirmasi dengan penawaran resmi."], [], [], [None, "Disiapkan oleh,", "Disetujui oleh,"], [], [], [], [None, "(.....................................)", "(..............................)"]]; L["Rekap"] = dict(lebar=[7, 60, 24, 10], kepala=5, sel=q, tebal=[n + 1, n + 3], porsi=True)
     urut = ["Rekap", "RAB", "Volume", "BBS", "AHSP", "Harga Dasar"]; return {k: L[k] for k in urut if k in L}, dict(peringatan=peringatan, contoh=contoh, volume=V, bq=I, idx=idx)
 
 
-def tulis_xlsx(L, file):
+def tulis_xlsx(L, file, info=()):
+    """info: teks kecil di kanan atas tiap lembar, misalnya revisi dan tanggal"""
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from openpyxl.utils import get_column_letter as K
-    w = Workbook(); w.remove(w.active); tipis = Side(style="thin", color="D5DADF"); kp = PatternFill("solid", fgColor="E4E9ED"); bg = PatternFill("solid", fgColor="F1F4F6"); inp = PatternFill("solid", fgColor="FFF8E1")
+    AKSEN = "1F4E5F"; isi = lambda c: PatternFill("solid", fgColor=c); garis = lambda c, s="thin": Side(style=s, color=c); huruf = lambda **k: Font(**{"name": "Arial", "size": 10, "color": "26323A", **k})
+    w = Workbook(); w.remove(w.active)
     for nm, l in L.items():
-        s = w.create_sheet(nm); s.sheet_view.showGridLines = False; kepala = l.get("kepala"); n = len(l["lebar"])
+        s = w.create_sheet(nm); s.sheet_view.showGridLines = False; kepala = l.get("kepala"); n = len(l["lebar"]); K0 = l["sel"][kepala - 1] if kepala else []; bag, teb = l.get("bagian", []), l.get("tebal", [])
+        rata = ["center" if q in ("No.", "Satuan", "Analisa", "Sumber", "Diameter", "Bentuk") else None for q in K0] + [None] * n
         for i, b in enumerate(l["sel"], 1):
             for j, v in enumerate(b, 1):
                 if v is None or v == "": continue
-                c = s.cell(i, j, v); c.font = Font(name="Arial", size=14 if i == 1 else 10, bold=i == 1); c.alignment = Alignment(vertical="top", wrap_text=i >= (kepala or 1) and isinstance(v, str) and not v.startswith("="))
-                if isinstance(v, (int, float)) or isinstance(v, str) and v.startswith("="): c.number_format = "#,##0.00" if (nm, K(j)) in (("RAB", "E"), ("Volume", "D"), ("BBS", "I"), ("BBS", "J")) else "0.0000" if nm == "AHSP" and j == 4 else "0.0%" if nm == "Rekap" and j == 4 else "#,##0"
-            if kepala and i > kepala and b and any(v not in (None, "") for v in b):
-                for j in range(1, n + 1): s.cell(i, j).border = Border(bottom=tipis)
-            if i == kepala or i in l.get("bagian", []) or i in l.get("tebal", []):
-                for j in range(1, n + 1): c = s.cell(i, j); c.font = Font(name="Arial", size=10, bold=True); c.fill = kp if i == kepala or i in l.get("bagian", []) else bg
+                if isinstance(v, str) and not v.startswith("="): v = re.sub(r"\bm([23])\b", lambda q: "m²" if q[1] == "2" else "m³", v)
+                angka = isinstance(v, (int, float)) or isinstance(v, str) and v.startswith("="); c = s.cell(i, j, v); atas = i < (kepala or 2)
+                c.font = huruf(size=16, bold=True, color=AKSEN) if i == 1 else huruf(color="65727B") if atas and kepala else huruf()
+                c.alignment = Alignment(horizontal="left" if atas and kepala else rata[j - 1] or ("right" if angka and not (nm == "AHSP" and j in (2, 3)) else "left"), vertical="center", wrap_text=i >= (kepala or 1) and isinstance(v, str) and not angka, indent=1 if kepala and i > kepala and not rata[j - 1] else 0)
+                if angka: c.number_format = "#,##0.00" if (nm, K(j)) in (("RAB", "E"), ("Volume", "D"), ("BBS", "I"), ("BBS", "J"), ("Rincian Luar", "C")) else "0.0000" if nm == "AHSP" and j == 4 else "0.0%" if nm == "Rekap" and j == 4 else "#,##0"
+            ada = b and any(v not in (None, "") for v in b)
+            if kepala and i > kepala and ada and not (nm == "Rekap" and i > l.get("akhir", 10 ** 6)):
+                for j in range(1, n + 1): s.cell(i, j).border = Border(bottom=garis("DFE4E7"))
+            if i == kepala:
+                s.row_dimensions[i].height = 30
+                for j in range(1, n + 1): c = s.cell(i, j); c.font = huruf(bold=True, color="FFFFFF"); c.fill = isi(AKSEN); c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            elif i in bag:
+                s.row_dimensions[i].height = 20
+                for j in range(1, n + 1): c = s.cell(i, j); c.font = huruf(bold=True, color=AKSEN); c.fill = isi("DCE8EC"); c.alignment = Alignment(horizontal=rata[j - 1] or ("right" if isinstance(c.value, (int, float)) else "left"), vertical="center", indent=0 if rata[j - 1] else 1)
+            elif i in teb:
+                total = not b[0]
+                for j in range(1, n + 1):
+                    c = s.cell(i, j); c.font = huruf(bold=True)
+                    if total: c.fill = isi("F1F4F6"); c.border = Border(top=garis("8AA3AD"), bottom=garis("8AA3AD"))
         for j, x in enumerate(l["lebar"], 1): s.column_dimensions[K(j)].width = x
         for q in l.get("isian", []):
-            for c in ([s[q]] if q[-1].isdigit() else [s[f"{q}{r}"] for r in range((kepala or 1) + 1, len(l["sel"]) + 1)]): c.fill = inp
-        if kepala: s.freeze_panes = s.cell(kepala + 1, 1)
-        s.page_setup.orientation = "landscape"; s.page_setup.paperSize = 9; s.page_setup.fitToWidth = 1; s.page_setup.fitToHeight = 0; s.sheet_properties.pageSetUpPr.fitToPage = True
+            for c in ([s[q]] if q[-1].isdigit() else [s[f"{q}{r}"] for r in range((kepala or 1) + 1, len(l["sel"]) + 1)]): c.fill = isi("FFF8E1")
+        for i, q in enumerate(info[:3], 1):
+            if n > 2 and s.cell(i, n).value is None: c = s.cell(i, n, q); c.font = huruf(size=9, color="65727B"); c.alignment = Alignment(horizontal="right", vertical="center")
+        s.row_dimensions[1].height = 26
+        if kepala: s.freeze_panes = s.cell(kepala + 1, 1); s.print_title_rows = f"{kepala}:{kepala}"
+        tegak = sum(l["lebar"]) < 110; s.page_setup.orientation = "portrait" if tegak else "landscape"; s.page_setup.paperSize = 9; s.page_setup.fitToWidth = 1; s.page_setup.fitToHeight = 0; s.sheet_properties.pageSetUpPr.fitToPage = True
+        m = s.page_margins; m.left = m.right = .55; m.top = .6; m.bottom = .7; s.print_options.horizontalCentered = True; s.oddFooter.left.text = l["sel"][1][0] if len(l["sel"]) > 1 and l["sel"][1] and nm in ("Rekap", "RAB") else nm; s.oddFooter.right.text = "Halaman &P dari &N"; s.oddFooter.left.size = s.oddFooter.right.size = 8
     w.save(file); return file
 
 

@@ -91,7 +91,7 @@ def _tambahan(M, p):
             if q["jenis"] == "kotak": b.append((w, kotak(*q["ukuran"])))
             elif q["jenis"] == "silinder": b.append((w, silinder(*q["ukuran"])))
             elif q["jenis"] == "tabung": b.append((w, tabung(q["titik"], q["od"])))
-        M.tambah(f"{a['kode']} {a['nama']}", a.get("tag", "alat"), b, a.get("spek", "")); M.alat.append(dict(kode=a["kode"], nama=a["nama"], spek=a.get("spek", ""), jumlah=a.get("jumlah", 1), kw=a.get("kw", 0), bq=a.get("bq")))
+        M.tambah(f"{a['kode']} {a['nama']}", a.get("tag", "alat"), b, a.get("spek", "")); M.alat.append(dict(kode=a["kode"], nama=a["nama"], spek=a.get("spek", ""), jumlah=a.get("jumlah", 1), kw=a.get("kw", 0), bq=a.get("bq"), bab=a.get("bab")))
 
 
 def _media_sel(M, s, o):

@@ -31,6 +31,7 @@ module KSAIpal
         benda
         pasang
         label
+        tulisan
         adegan
         @m.set_attribute(AT, 'kunci', @d['kunci'])
         @m.set_attribute(AT, 'revisi', @d['revisi'])
@@ -182,6 +183,7 @@ module KSAIpal
       @d['benda'].each do |b|
         g = @m.entities.add_group
         isi_bagian(g.entities, b['bagian'])
+        g.entities.grep(Sketchup::Edge).each { |e| e.hidden = true } if b['tanpa_garis']
         catat(g, b['nama'], b['tag'])
         g.set_attribute(AT, 'info', b['info']) unless b['info'].empty?
       end
@@ -215,6 +217,20 @@ module KSAIpal
       @m.set_attribute(AT, 'daftar', @nama.keys.join("\n"))
     end
 
+    # tulisan rebah di tanah atau atap, terbaca dari atas dan dari selatan
+    def tulisan
+      (@d['tulisan'] || []).each do |q|
+        g = @m.entities.add_group
+        g.entities.add_3d_text(q['teks'], TextAlignLeft, 'Arial', true, false, q['tinggi'] * IN, 0.0, 0.0, true, 0.0)
+        g.entities.grep(Sketchup::Edge).each { |e| e.hidden = true }
+        g.entities.grep(Sketchup::Face).each { |f| f.material = f.back_material = bahan(q['bahan']) }
+        g.transform!(Geom::Transformation.translation(pt(q['p']).to_a))
+        g.name = q['teks']
+        g.layer = @tag[q['tag']]
+        g.set_attribute(AT, 'bantu', true)
+      end
+    end
+
     def label
       @d['label'].each do |q|
         t = @m.entities.add_text(q['teks'], pt(q['p']))
@@ -229,7 +245,10 @@ module KSAIpal
       c = pt((0..2).map { |i| (lo[i] + hi[i]) / 2.0 })
       jauh = lo.zip(hi).map { |a, b| b - a }.max * 3 * IN
       ro = @m.rendering_options
-      { 'DisplaySectionCuts' => true, 'DisplaySectionPlanes' => false }.each { |k, v| ro[k] = v }
+      putih = Sketchup::Color.new(255, 255, 255)
+      { 'DisplaySectionCuts' => true, 'DisplaySectionPlanes' => false, 'DrawHorizon' => false, 'DrawGround' => false, 'BackgroundColor' => putih,
+        'SectionCutFilled' => true, 'SectionDefaultFillColor' => Sketchup::Color.new(150, 156, 160), 'SectionDefaultCutColor' => Sketchup::Color.new(58, 68, 78), 'SectionCutWidth' => 2 }.each { |k, v| ro[k] = v }
+      @m.styles.update_selected_style if @m.respond_to?(:styles) # tanpa ini gaya lama kembali saat scene dibuka
       bidang = {}
       semua = @d['adegan']
       semua.each do |a|

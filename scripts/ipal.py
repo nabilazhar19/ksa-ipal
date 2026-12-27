@@ -72,11 +72,11 @@ class Kerja:
         d.close(); T, contoh, *_ = self.total(); return [outline.tulis(self.p, self.h, self.M, self.S, self.P.judul, self.P.nama_file("Outline", ".html"), G, self.png_iso(), T, contoh)]
     def model(self):
         from ipal import ekspor
-        f = ekspor.model(self.M, self.S, self.P.path("_kerja", "model.json"), self.P.judul, self.p["revisi"], self.P.kunci); self.lapor(self.M.jar.log)
+        f = ekspor.model(self.M, self.S, self.P.path("_kerja", "model.json"), self.P.judul, self.p["revisi"], self.P.kunci, tapak=self.p.get("konteks")); self.lapor(self.M.jar.log)
         return [f, self.png_iso(), self.png_iso("Pratinjau 3D isi bak", buang=("tanah", "air", "label", "lk", "tutup", "akses", "kanopi"))]
     def rab(self):
         from ipal import rab
-        T, contoh, L, r = self.total(); f = rab.tulis_xlsx(L, self.P.nama_file("RAB dan BQ", ".xlsx")); self.lapor(r["peringatan"]); print(f"  total {T:,.0f}".replace(",", ".") + (" (HARGA CONTOH, belum boleh dipakai menawar)" if contoh else "")); return [f]
+        T, contoh, L, r = self.total(); f = rab.tulis_xlsx(L, self.P.nama_file("RAB dan BQ", ".xlsx"), (f"Revisi {self.p['revisi']:02d}", self.info()["tanggal"])); self.lapor(r["peringatan"]); print(f"  total {T:,.0f}".replace(",", ".") + (" (HARGA CONTOH, belum boleh dipakai menawar)" if contoh else "")); return [f]
     def struktur(self):
         from ipal import ekspor
         self.lapor([f"{b['uraian']}: {b['nilai']} {b['satuan']}, batas {b['batas']}" for b in self.S["baris"] if b["status"] == "PERIKSA"]); return [ekspor.laporan_struktur(self.p, self.M, self.S, self.P.judul, self.P.nama_file("Laporan struktur", ".html"))]
