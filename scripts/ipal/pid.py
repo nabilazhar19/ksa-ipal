@@ -127,7 +127,7 @@ def _bawaan(P, p, h, M, V):
     # keluar
     yo = b + 24; xk = 290
     P.pipa("limbah", (66, b), (66, b - 38), (290, b - 38), (290, b + 10), (346, b + 10), panah=False); l.garis([(66, b), (66, b + 8)], .3, WP["limbah"])
-    P.katup("V-401", 266, b - 38); P.katup("FQ-401", 290, b - 12, True, 1); l.teks(296, b - 16.4, "Meter model PDAM, water mur", "kecil"); P.pipa("limbah", (346, b + 10), (346, b - 10), (356, b - 10)); l.teks(356, b - 14, "KE DRAINASE" if h["dasar_baku"].find("drainase") >= 0 else "KE BADAN AIR", "label", "kanan", True)
+    P.katup("V-401", 266, b - 38); P.katup("FQ-401", 290, b - 12, True, 1); l.teks(296, b - 16.4, "Meter model PDAM, water mur", "kecil"); P.pipa("limbah", (346, b + 10), (346, b - 10), (356, b - 10)); l.teks(356, b - 14, "KE BAK SIRAM" if p["buangan"]["tujuan"] == "irigasi" else "KE DRAINASE" if h["dasar_baku"].find("drainase") >= 0 else "KE BADAN AIR", "label", "kanan", True)
     l.garis([(330, b + 10), (330, b + 18), (326, b + 18), (326, b + 16)], .2, WP["limbah"]); l.teks(318, b + 20, "Lubang udara", "kecil"); l.garis([(312, b + 10), (312, b + 6)], .3, WP["limbah"]); l.teks(306, b + 3, "Kran sampel", "kecil"); l.teks(296, b + 12, "Leher naik, meter selalu penuh air", "kecil")
     # mutu
     y = l.tabel(150, 42, [("Parameter", 26, "kiri"), ("Masuk", 18, "kanan"), ("Keluar (perkiraan)", 26, "kanan"), ("Batas", 16, "kanan")], [[k, _f(h["awal"].get(k, 0), 0), _f(h["akhir"].get(k, 0)), _f(h["batas"][k], 0) if k in h["batas"] else "-"] for k in ("BOD", "COD", "TSS", "NH3") if k in h["akhir"]], "kecil", 3.6)
