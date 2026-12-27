@@ -6,7 +6,7 @@ require 'extensions.rb'
 module KSAIpal
   unless defined?(EXT)
     EXT = SketchupExtension.new('ksa-ipal', File.join(File.dirname(__FILE__), 'ksa_ipal', 'jembatan'))
-    EXT.version = '1.0.0'
+    EXT.version = '1.1.0'
     EXT.creator = 'ksa-ipal'
     EXT.description = 'Membangun model IPAL dan file LayOut dari data proyek ksa-ipal.'
     Sketchup.register_extension(EXT, true)

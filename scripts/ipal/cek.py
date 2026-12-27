@@ -18,7 +18,7 @@ def periksa(P, h, M, S, lembar=None):
         c(not r["peringatan"], "Semua barang punya harga", "; ".join(r["peringatan"][:8])); c(not r["contoh"], "Harga sudah harga setempat, bukan harga contoh", "rab.file_harga di proyek.json masih kosong")
     pr = [b["uraian"] for b in h["baris"] if b["status"] == "PERIKSA"]; c(not pr, "Semua cek proses lolos", "; ".join(pr))
     if lembar is not None:
-        t = [q for l in lembar for q in l.periksa()]; c(not t, "Tidak ada teks atau garis penunjuk yang bertumpuk di gambar", "; ".join(t[:6])); no = [l.no for l in lembar]; c(len(no) == len(set(no)), "Nomor lembar tidak dobel")
+        r = [l.no for l in lembar if any(q["j"] == "png" for q in l.isi)]; c(not r, f"Semua {len(lembar)} lembar gambar berupa garis asli, tetap tajam saat di-zoom", "ada gambar tempelan di " + ", ".join(r)); t = [q for l in lembar for q in l.periksa()]; c(not t, "Tidak ada teks atau garis penunjuk yang bertumpuk di gambar", "; ".join(t[:6])); no = [l.no for l in lembar]; c(len(no) == len(set(no)), "Nomor lembar tidak dobel")
         j = P.judul.upper(); c(all(j in " ".join(q["s"] for q in l.isi if q["j"] == "teks" and q["lapis"] == "KOP") for l in lembar), "Judul proyek sama di semua lembar") if len(j) < 34 else None
     b = P.basi(); c(not b, "Tidak ada hasil yang ketinggalan data", ", ".join(b)); rv = {k: v["revisi"] for k, v in P.status["hasil"].items() if v["revisi"] != p["revisi"]}; c(not rv, "Semua hasil memakai nomor revisi yang sama", ", ".join(f"{k} r{v:02d}" for k, v in rv.items()))
     hl = [f for v in P.status["hasil"].values() for f in v["file"] if not os.path.exists(os.path.join(P.folder, f))]; c(not hl, "Semua file hasil ada", ", ".join(hl)); return o
