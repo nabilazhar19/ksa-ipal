@@ -200,8 +200,17 @@ def _tulangan(M, dis, pel, st):
                         lewat(el, d, sp, lambda x: p3(x, th, z), u, v, p3(u, th + sg_ * k0[0], z), p3(v, th + sg_ * k1[0], z))
         for c, z, r, od in ls:
             if od > 200:
-                for th in (lo + 75, hi - 75):
-                    for q in (-1, 1): bar("Tepi selongsong 6 inci", 13, 0, [p3(c + q * (od / 2 + 32), th, z - 600), p3(c + q * (od / 2 + 32), th, z + min(600, max(150, sg[0]["zt"] - 50 - z)))]); bar("Tepi selongsong 6 inci", 13, 0, [p3(c - 700, th, z + q * (od / 2 + 32)), p3(c + 700, th, z + q * (od / 2 + 32))])
+                a, b = next(q for q in _gabung([[q["a0"], q["a1"]] for q in sg]) if q[0] < c < q[1]); q0 = min((q for q in sg if q["a0"] < c < q["a1"]), key=lambda q: q["zb"]); zt = max(q["zt"] for q in sg if q["a0"] < c < q["a1"])
+                for th, luar in ((lo + 75, -1), (hi - 75, 1)):
+                    for q in (-1, 1):
+                        r = od / 2 + 32; bar("Tepi selongsong 6 inci", 13, 0, [p3(c + q * r, th, max(z - 600, q0["zb"] - q0["td"] + 60)), p3(c + q * r, th, z + min(600, max(150, zt - 50 - z)))])
+                        # ujung dinding lebih dekat dari 700: sisa panjangnya dibelokkan ke dinding tegak lurus, paling sedikit sepanjang kait
+                        u, v = max(c - 700, a + 75), min(c + 700, b - 75); pt = [p3(u, th, z + q * r), p3(v, th, z + q * r)]
+                        for e, sisa, k in ((a, u - c + 700, 0), (b, c + 700 - v, -1)):
+                            if sisa > 1:
+                                ar = luar if any(l0 - 1 <= e <= l1 + 1 and any(w["a0"] < th + luar * 400 < w["a1"] and w["zb"] < z < w["zt"] for w in g_) for (x_, l0, l1), g_ in jalur.items() if x_ != ax) else -luar
+                                pt.insert(0 if k == 0 else len(pt), p3(u if k == 0 else v, th + ar * max(210, sisa), z + q * r))
+                        bar("Tepi selongsong 6 inci", 13, 0, pt)
     # ---- L sudut di sisi dalam tiap bak yang tinggi
     for s in M.sel:
         if not _pakai_l(s): continue
