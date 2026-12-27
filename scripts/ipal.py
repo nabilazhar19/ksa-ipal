@@ -55,8 +55,7 @@ class Kerja:
         self.lapor([q for l in L for q in l.periksa()]); return o
     def info(self):
         import datetime
-        from ipal.gambar import BULAN
-        t = datetime.date.today(); return dict(judul=self.P.judul, tanggal=f"{t.day} {BULAN[t.month - 1]} {t.year}")
+        return dict(judul=self.P.judul, tanggal=f"{datetime.date.today():%d-%m-%Y}")
     def lapor(self, log):
         for q in log[:20]: print("  PERIKSA:", q)
         if len(log) > 20: print(f"  dan {len(log) - 20} lagi")
@@ -68,7 +67,7 @@ class Kerja:
         import pypdfium2
         L = pid.gambar(self.p, self.h, self.M); from ipal import kanvas
         info = self.info(); [kanvas.kop(l, self.p, info) for l in L]; t = kanvas.tulis_pdf(L, self.P.path("_kerja", "pid.pdf")); d = pypdfium2.PdfDocument(t); G = []
-        for i in range(len(d)): f = self.P.path("_kerja", f"pid{i}.png"); d[i].render(scale=2).to_pil().save(f); G.append(f)
+        for i in range(len(d)): f = self.P.path("_kerja", f"pid{i}.png"); d[i].render(scale=4).to_pil().save(f); G.append(f)
         d.close(); T, contoh, *_ = self.total(); return [outline.tulis(self.p, self.h, self.M, self.S, self.P.judul, self.P.nama_file("Outline", ".html"), G, self.png_iso(), T, contoh)]
     def model(self):
         from ipal import ekspor
@@ -82,8 +81,7 @@ class Kerja:
         self.lapor([f"{b['uraian']}: {b['nilai']} {b['satuan']}, batas {b['batas']}" for b in self.S["baris"] if b["status"] == "PERIKSA"]); return [ekspor.laporan_struktur(self.p, self.M, self.S, self.P.judul, self.P.nama_file("Laporan struktur", ".html"))]
     def set_gambar(self):
         from ipal import gambar
-        from PIL import Image
-        f = self.png_iso(); w, t = Image.open(f).size; return gambar.Set(self.p, self.h, self.M, self.S, self.P.judul, (f, t / w))
+        return gambar.Set(self.p, self.h, self.M, self.S, self.P.judul)
     def gambar(self, hanya=None):
         from ipal import kanvas
         if not self.p["kop"]["sudah_ditanya"]: raise SystemExit("KOP belum ditanyakan ke user. Tanya enam hal di references/gambar-kerja.md, isi bagian kop, lalu kop.sudah_ditanya = true.")

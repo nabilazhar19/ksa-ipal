@@ -88,14 +88,14 @@ Baca `references/pertanyaan.md`. Yang wajib: jenis limbah, debit atau jumlah ora
 ### Gerbang 4: struktur dan daftar gambar
 1. `ipal tahap FOLDER 4` membuat laporan struktur. Tulangan 3D masuk ke model saat `ipal skp` dijalankan lagi. Baca `references/struktur.md`.
 2. `ipal gambar FOLDER --daftar` menampilkan daftar lembar. Tunjukkan ke user, minta ditambah atau dikurangi (`gambar.tanpa`, `gambar.potongan`, `gambar.detail`).
-3. Tanyakan isi KOP: nama perusahaan dan logo, nama proyek dan lokasi, pemilik, nama orang, penomoran, ukuran kertas dan status.
+3. Tanyakan isi KOP: nama perusahaan dan logo, nama proyek dan lokasi, pemilik, nama arsitek, struktur, dan kontraktor, penomoran, ukuran kertas dan status.
 
 ### Gerbang 5: gambar kerja dan finalisasi
 Baca `references/gambar-kerja.md`.
 1. Titik cek pertama: denah, tampak, dan potongan saja, `ipal gambar FOLDER --hanya AR-0201,AR-0301,AR-0401`. Pakai nomor dari daftar. Minta oke untuk gayanya.
 2. `ipal tahap FOLDER 5` membuat semua lembar serta RAB, outline, dan P&ID versi akhir. `ipal layout FOLDER` membuat file LayOut.
 3. Tawarkan deck proposal desain. Kalau mau, baca `references/deck.md`.
-4. Kirim isi folder `Hasil/`. Gambar kerja dikirim asli dalam bentuk vektor, jangan dikecilkan atau dijadikan foto.
+4. Kirim isi folder `Hasil/`. Gambar kerja berupa garis asli semua, jadi tetap tajam di-zoom. Kirim apa adanya, jangan dikecilkan atau dijadikan foto.
 5. Tutup dengan ringkas: apa yang jadi, apa yang masih asumsi, dan apa yang harus dicek ahli.
 
 ## 4. Bentuk bebas

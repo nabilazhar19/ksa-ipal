@@ -1,7 +1,9 @@
 """Outline rencana desain: satu halaman HTML mandiri yang bisa dibaca orang awam dan dicetak ke PDF."""
 import base64, datetime, html, re
 from . import alternatif
-from .gambar import BULAN, _n, _lv
+from .gambar import BULAN
+from .gambar_ar import _n
+_lv = lambda z: ("±" if abs(z) < .5 else "+" if z > 0 else "-") + f"{abs(z) / 1000:.3f}".replace(".", ",")
 
 e = lambda s: html.escape(str(s))
 def _img(f, mime="image/png"): return f"data:{mime};base64," + base64.b64encode(open(f, "rb").read()).decode()
