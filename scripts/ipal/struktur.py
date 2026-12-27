@@ -51,6 +51,8 @@ def hitung(p, M):
     b(k, "Angka aman gaya angkat", fs, "", f"Berat {berat:.0f} kN dibagi gaya angkat, gesekan tanah diabaikan", ">= 1,1", fs >= 1.1)
     air = sum((s["x1"] - s["x0"]) * (s["y1"] - s["y0"]) * (s["air"] - s["dasar"]) for s in M.sel if s["air"] is not None) / 1e9 - (g("Kerucut rolag", "Isian", "Adukan", "Lantai miring") - g("Isian sirtu") * 0)
     tek = (berat + max(0, air) * GW + A * 5) / A; b(k, "Tekanan ke tanah saat penuh", tek, "kPa", "Termasuk beban orang dan alat 5 kPa", f"<= {tn['izin_kpa']}" + ("" if tn["ada_sondir"] else " (asumsi)"), tek <= tn["izin_kpa"])
+    qm, kapan = _tekanan_sudut(M, berat, g("Isian sirtu", "Kerucut rolag")); b(k, "Tekanan sudut terbesar, isi bak tidak merata", qm, "kPa", f"Beban tidak di tengah pelat, terjadi saat {kapan}", f"<= {tn['izin_kpa']}" + ("" if tn["ada_sondir"] else " (asumsi)") if qm <= tn["izin_kpa"] or tn["ada_sondir"] else f"sondir harus membuktikan >= {math.ceil(qm / 5) * 5} kPa",
+      True if qm <= tn["izin_kpa"] else False if tn["ada_sondir"] or qm > 1.25 * tn["izin_kpa"] else None)
     dalam = min(M.sel, key=lambda s: s["dasar"])
     # ---- dinding
     disain = {}; k = "Dinding"
@@ -94,6 +96,21 @@ def hitung(p, M):
     return dict(baris=B, batang=T["batang"], bbs=bbs, waterstop=T["waterstop"], volume=vb, kg=kg, aman_angkat=fs, tekanan=tek, disain=disain, pelat=pelat, tapak=A, terdalam=dalam["dasar"] - dalam["td"], berat=berat, angkat=angkat)
 
 
+def _tekanan_sudut(M, berat, isian):
+    """tekanan sudut pelat terbesar dari semua gabungan bak penuh dan kosong, pelat dianggap kaku dan persegi. -> (kPa, keterangan)"""
+    from itertools import combinations
+    x0, x1, y0, y1 = min(s["x0"] - s["t"] for s in M.sel), max(s["x1"] + s["t"] for s in M.sel), min(s["y0"] - s["t"] for s in M.sel), max(s["y1"] + s["t"] for s in M.sel); L, B = (x1 - x0) / 1000, (y1 - y0) / 1000; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    # titik berat bangunan: dinding dan pelat tiap bak ditimbang memakai volume luar dikurangi volume dalam
+    P = [(((s["x1"] - s["x0"] + s["t"]) * (s["y1"] - s["y0"] + s["t"]) * (s["atas"] - s["dasar"] + s["td"]) - (s["x1"] - s["x0"]) * (s["y1"] - s["y0"]) * (s["atas"] - s["dasar"])), (s["x0"] + s["x1"]) / 2, (s["y0"] + s["y1"]) / 2, s) for s in M.sel]; T = sum(q[0] for q in P); P = [(berat * v / T, x, y, s) for v, x, y, s in P]
+    air = {s["id"]: (s["x1"] - s["x0"]) * (s["y1"] - s["y0"]) * ((s["air"] if s["air"] is not None else s["dasar"]) - s["dasar"]) / 1e9 * GW for s in M.sel}
+    for s in M.sel: air[s["id"]] = max(0, air[s["id"]] - (isian * GW if "sedimentasi" in s["nama"].lower() else 0))
+    mati = [(w + (s["x1"] - s["x0"]) * (s["y1"] - s["y0"]) / 1e6 * 5, x, y) for w, x, y, s in P]; pilih = [q for n in range(len(P) + 1) for q in combinations(P, n)] if len(P) <= 12 else [P, []]; o = (0, "")
+    for isi in pilih:
+        q = mati + [(air[s["id"]], x, y) for _, x, y, s in isi]; W = sum(a[0] for a in q); ex, ey = abs(sum(a[0] * a[1] for a in q) / W - cx) / 1000, abs(sum(a[0] * a[2] for a in q) / W - cy) / 1000; v = W / (L * B) * (1 + 6 * ex / L + 6 * ey / B)
+        if v > o[0]: kosong = [s["nama"].lower() for *_, s in P if s not in [i[3] for i in isi]]; o = (v, "semua bak penuh" if not kosong else "yang kosong hanya " + " dan ".join(kosong) if len(kosong) < 3 else "yang penuh hanya " + ", ".join(i[3]["nama"].lower() for i in isi))
+    return o
+
+
 def _pakai_l(s): return s["atas"] - s["dasar"] >= 2600 and min(s["x1"] - s["x0"], s["y1"] - s["y0"]) >= 1500
 
 
@@ -107,6 +124,14 @@ def _tetangga(M, s, sisi):
 
 
 # ====================================================================== tulangan
+LEWAT_DATAR = {10: 650, 13: 850, 16: 1050, 19: 1250}
+
+
+def _sudut_luar(jalur, x, y, arah, z):
+    """benar kalau dinding tegak lurus di x hanya menerus ke sisi `arah` dari dinding di y, setinggi z"""
+    ada = lambda t: any(lo <= x <= hi and any(q["a0"] < t < q["a1"] and q["zb"] < z < q["zt"] for q in sg) for (ax, lo, hi), sg in jalur.items() if ax == 1); return ada(y + arah * 700) and not ada(y - arah * 700)
+
+
 def _pos(a, b, s): n = max(1, math.ceil((b - a) / s - 1e-6)); return [a + (b - a) * i / n for i in range(n + 1)]
 def _gabung(iv):
     o = []
@@ -169,7 +194,10 @@ def _tulangan(M, dis, pel, st):
                 for z in _pos(min(q["zb"] for q in iv) + 60, max(q["zt"] for q in iv) - 70, sp):
                     for c, zz, r, _ in ls:
                         if abs(z - zz) < r: z = zz + (r if z >= zz else -r)
-                    for e0, e1 in _gabung([[q["a0"], q["a1"]] for q in iv if q["zb"] - q["td"] < z < q["zt"] - 40]): lewat(el, d, sp, lambda x: p3(x, th, z), e0 + 50 + dv, e1 - 50 - dv, p3(e0 + 50 + dv, th + sg_ * 100, z), p3(e1 - 50 - dv, th + sg_ * 100, z))
+                    for e0, e1 in _gabung([[q["a0"], q["a1"]] for q in iv if q["zb"] - q["td"] < z < q["zt"] - 40]): 
+                        # di sudut luar bangunan, sisi luar satu dinding dibelokkan sepanjang lewatan supaya tarikan akibat tanah tersalur
+                        k0, k1 = ((LEWAT_DATAR.get(d, 65 * d), dv + d) if ax == 0 and _sudut_luar(jalur, e, tt, sg_, z) else (100, 0) for e in (e0 + 1, e1 - 1)); u, v = e0 + 50 + dv + k0[1], e1 - 50 - dv - k1[1]
+                        lewat(el, d, sp, lambda x: p3(x, th, z), u, v, p3(u, th + sg_ * k0[0], z), p3(v, th + sg_ * k1[0], z))
         for c, z, r, od in ls:
             if od > 200:
                 for th in (lo + 75, hi - 75):

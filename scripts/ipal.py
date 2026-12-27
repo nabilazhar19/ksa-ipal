@@ -79,7 +79,9 @@ class Kerja:
         T, contoh, L, r = self.total(); f = rab.tulis_xlsx(L, self.P.nama_file("RAB dan BQ", ".xlsx"), (f"Revisi {self.p['revisi']:02d}", self.info()["tanggal"])); self.lapor(r["peringatan"]); print(f"  total {T:,.0f}".replace(",", ".") + (" (HARGA CONTOH, belum boleh dipakai menawar)" if contoh else "")); return [f]
     def struktur(self):
         from ipal import ekspor
-        self.lapor([f"{b['uraian']}: {b['nilai']} {b['satuan']}, batas {b['batas']}" for b in self.S["baris"] if b["status"] == "PERIKSA"]); return [ekspor.laporan_struktur(self.p, self.M, self.S, self.P.judul, self.P.nama_file("Laporan struktur", ".html"))]
+        self.lapor([f"{b['uraian']}: {b['nilai']} {b['satuan']}, batas {b['batas']}" for b in self.S["baris"] if b["status"] == "PERIKSA"]); lain = []
+        for q in self.p.get("bak_lain", []): k = Kerja(os.path.join(self.P.folder, q["folder"])); lain.append((q["nama"], q.get("keterangan", ""), k.M, k.S)); self.lapor([f"{q['nama']}, {b['uraian']}" for b in k.S["baris"] if b["status"] == "PERIKSA"])
+        return [ekspor.laporan_struktur(self.p, self.M, self.S, self.P.judul, self.P.nama_file("Laporan struktur", ".html"), lain, self.p.get("catatan_struktur", []))]
     def set_gambar(self):
         from ipal import gambar
         from PIL import Image

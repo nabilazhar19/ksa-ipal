@@ -416,7 +416,7 @@ class Set:
         x, y = 226, 190; l.bidang(unary_union([box(x, y, x + 18, y + 70), box(x, y + 52, x + 80, y + 70)]), B, "potong"); 
         for o in (3.5, 14.5): l.garis([(x + o, y + 2), (x + o, y + 70 - o), (x + 78, y + 70 - o)], .5, W)
         l.garis([(x + 16, y + 20), (x + 16, y + 54), (x + 16 - 6, y + 54)], .1, W); l.garis([(x + 12.5, y + 16), (x + 12.5, y + 57.5), (x + 58, y + 57.5)], .5, (180, 70, 60)); judul(214, 168, 2, "Sudut dinding (denah)")
-        l.label_tepi([(x + 50, y + 57.5, "Batang L D13-150, kaki 800 mm, di sisi dalam bak"), (x + 70, y + 66.5, "Tulangan mendatar menerus, kait 100 mm di ujung"), (x + 14.5, y + 10, "Tulangan mendatar dinding sisi lain")], (x, y, x + 84, y + 70), "r", lebar=40)
+        l.label_tepi([(x + 50, y + 57.5, "Batang L D13-150, kaki 800 mm, di sisi dalam bak"), (x + 70, y + 66.5, "Tulangan mendatar sisi luar menerus di sudut, lewatan 650 mm (D10)"), (x + 14.5, y + 10, "Tulangan mendatar dinding sisi lain")], (x, y, x + 84, y + 70), "r", lebar=40)
         # 3 tepi lubang
         x, y = 50, 60; l.bidang(box(x, y, x + 90, y + 72).difference(box(x + 30, y + 24, x + 60, y + 48)), B, "potong")
         for q in range(9):

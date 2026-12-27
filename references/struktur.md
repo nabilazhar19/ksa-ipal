@@ -14,3 +14,5 @@ Kalau PERIKSA:
 - Tekanan tanah: perbaikan tanah atau tiang. Ini keputusan ahli, bukan program.
 
 Yang selalu disampaikan: bak kosong yang belum menyatu paling rawan terangkat, jadi pompa pengering galian tidak boleh berhenti sebelum semua dinding tersambung. Sondir sebelum cor. Galian dalam dekat bangunan butuh penahan tanah. Program tidak menghitung gempa rinci, penurunan, atau penahan galian.
+
+Bak terpisah (misalnya bak penampung di titik sumber): buat folder proyek kecil berisi `proyek.json` dengan `susunan: bebas`, lalu daftarkan di proyek utama: `"bak_lain": [{"folder": "bak-titik", "nama": "...", "keterangan": "..."}]`. Hasilnya masuk ke laporan struktur yang sama. `catatan_struktur` berisi temuan yang ditulis di halaman pertama.
