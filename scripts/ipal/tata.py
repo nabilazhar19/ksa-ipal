@@ -294,7 +294,7 @@ def _bawaan(M, p, h):
     ry = y3 + 850
     J = M.jar = Jaringan(M, M.padat, [(x4, x5, ry - 95, ry + 115), (x7 + 300, bp[1], 0, bp[3] + 100), (-250, 0, 500, 600)]); P, it, uj = J.pipa, J.it, J.uj
     gx = (x1 + x2) / 2; ai = E["air_gt"]
-    if not p["sistem"]["unit_depan"]: P("Pipa masuk air limbah", "limbah", "p_limbah", 114, [[-1200, y4 - 150, ai], [x1 + 150, y4 - 150, ai], [x1 + 150, y4 - 150, ai - 300]] if p["letak"].get("masuk") == "samping" else [[gx, y5 + 1200, ai], [gx, y4 - 150, ai], [gx, y4 - 150, ai - 300]], dari="Luar", ke="GT")
+    if not p["sistem"]["unit_depan"] and p["letak"].get("masuk") != "tidak ada": P("Pipa masuk air limbah", "limbah", "p_limbah", 114, [[-1200, y4 - 150, ai], [x1 + 150, y4 - 150, ai], [x1 + 150, y4 - 150, ai - 300]] if p["letak"].get("masuk") == "samping" else [[gx, y5 + 1200, ai], [gx, y4 - 150, ai], [gx, y4 - 150, ai - 300]], dari="Luar", ke="GT")
     P("Pipa pemisah lemak ke ekualisasi", "limbah", "p_limbah", 165, [[x2 - 215, y3 + 250, zg + 450], [x2 - 215, y3 + 250, ai - 50], [x3 + 150, y3 + 250, ai - 50]], dari="GT", ke="EQ")
     zb = za + 650; rb = y3 + 1010; yk = bx[2] - 130; xs = bx[0] - 70; xd = x4 - 60
     P("Pipa tekan pompa ekualisasi", "limbah", "p_limbah", 60, [[px, py, pz], [px, py, 1000], [xd, py, 1000], [xd, ry, 1000], [xd, ry, za + 45], [xs, ry, za + 45], [xs, ry, zb]], [[xs, ry, zb], [xs, yk, zb], [xs, yk, za + 45], [xd, yk, za + 45], [xd, yk, ze - 28]], dari="P-101", ke="BX-101 dan balik ke EQ")
