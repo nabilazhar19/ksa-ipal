@@ -24,7 +24,7 @@ BAWAAN = {
     "tambahan": {"sel": [], "sekat": [], "tutup": [], "alat": [], "pipa": []},   # bentuk bebas di luar susunan bawaan
     "susunan": "bawaan",   # "bawaan" atau "bebas" (semua bak diambil dari tambahan)
     "rab": {"persen_umum_untung": 10, "ppn": 11, "file_harga": None},
-    "kop": {"perusahaan": "", "digambar": "", "diperiksa": "", "disetujui": "", "status": "REVIEW", "sudah_ditanya": False},
+    "kop": {"perusahaan": "", "arsitek": "", "struktur": "", "kontraktor": "", "status": "REVIEW", "sudah_ditanya": False},
     "gambar": {"tanpa": [], "potongan": [], "detail": []},   # nomor lembar yang tidak dipakai, potongan tambahan {"sumbu","posisi"}, detail tambahan {"judul","kotak"}
     "asumsi": [], "tanya_terbuka": [],
 }

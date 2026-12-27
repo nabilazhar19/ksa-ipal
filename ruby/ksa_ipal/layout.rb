@@ -99,7 +99,11 @@ module KSAIpal
           s.stroked = false
         end
         s.solid_filled = !q['isi'].nil?
-        s.fill_color = warna(q['isi']) if q['isi']
+        if q['isi']
+          c = warna(q['isi'])
+          c.alpha = (q['tembus'] * 255).round if q['tembus'] # air digambar tembus di atas benda di belakangnya
+          s.fill_color = c
+        end
         e.style = s
         e
       end

@@ -19,7 +19,7 @@ TEMBUS = {"air": .28, "tanah": .75}
 class Model:
     def __init__(self):
         self.benda, self.definisi, self.pasang, self.sel, self.alat, self.label, self.padat, self.volume = [], {}, [], [], [], [], [], {}
-        self.beton, self.catatan, self.garis = {}, [], {}
+        self.beton, self.catatan, self.garis, self.titik, self.settler = {}, [], {}, None, None
 
     def tambah(self, nama, tag, bagian, info="", padat=False):
         """bagian: [(bahan, muka), ...]"""

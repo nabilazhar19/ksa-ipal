@@ -54,7 +54,7 @@ Z_AXIS = Geom::Vector3d.new(0, 0, 1)
 TextAlignLeft = 0
 
 module Sketchup
-  class Color; def initialize(*c) = (raise "warna #{c}" unless c.all? { |v| (0..255).cover?(v) }); end
+  class Color; attr_accessor :alpha; def initialize(*c) = (raise "warna #{c}" unless c.all? { |v| (0..255).cover?(v) }); end
   module Atribut
     def set_attribute(d, k, v) = ((@at ||= {})[[d, k]] = v)
     def get_attribute(d, k, b = nil) = (@at ||= {}).fetch([d, k], b)
