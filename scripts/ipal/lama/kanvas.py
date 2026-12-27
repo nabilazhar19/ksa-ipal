@@ -1,26 +1,33 @@
 """Lembar gambar dalam mm kertas (0,0 di kiri bawah). Isi lembar disimpan sebagai daftar bentuk sederhana, lalu ditulis ke PDF
 vektor, DXF, atau JSON untuk LayOut. Satu sumber, jadi ketiganya selalu sama."""
+import re
 import json, math
 from shapely.geometry import LineString, MultiLineString, Polygon, box, Point
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
+from reportlab.pdfbase import pdfmetrics as _pm
+from reportlab.pdfbase.ttfonts import TTFont as _TT
+HB, HT = "Helvetica", "Helvetica-Bold"      # Arial ditanam di PDF kalau ada di komputer ini
+for _D, _a, _b in (("/System/Library/Fonts/Supplemental/", "Arial.ttf", "Arial Bold.ttf"), ("C:/Windows/Fonts/", "arial.ttf", "arialbd.ttf"), ("/usr/share/fonts/truetype/liberation/", "LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf")):
+    try: _pm.registerFont(_TT("KSA", _D + _a)); _pm.registerFont(_TT("KSA-B", _D + _b)); HB, HT = "KSA", "KSA-B"; break
+    except Exception: pass
 A3 = (420.0, 297.0); BINGKAI = (10.0, 6.5, 413.5, 290.5); KOP_X = 370.0
-TEBAL = dict(arsir=.05, tipis=.09, sedang=.13, potong=.25, tanah=.35)
-HURUF = dict(kecil=1.6, dimensi=1.8, label=2.0, sub=2.3, sumbu=2.8, judul=3.5)
-WARNA_DASAR = (58, 68, 78); TEPI = (92, 102, 112); LEMBUT = (140, 148, 156); HUBUNG = (120, 130, 140)
-ISI = dict(beton=(198, 203, 206), lk=(216, 210, 198), bata=(232, 205, 193), sirtu=(240, 231, 210), adukan=(226, 219, 206), isian=(220, 223, 222), tanah=(245, 239, 228), air=(214, 234, 246))
+TEBAL = dict(arsir=.07, tipis=.13, sedang=.18, potong=.4, tanah=.5)
+HURUF = dict(kecil=1.75, dimensi=1.8, label=2.0, sub=2.3, sumbu=2.8, judul=3.5)
+WARNA_DASAR = (22, 28, 34); TEPI = (48, 56, 64); LEMBUT = (105, 113, 121); HUBUNG = (75, 84, 93)
+ISI = dict(beton=(184, 190, 195), lk=(206, 196, 176), bata=(226, 160, 136), sirtu=(236, 220, 182), adukan=(216, 202, 176), isian=(206, 211, 212), tanah=(240, 228, 204), air=(214, 234, 246))
 SEMPIT = .82
 
 
 def pucat(hexa):
     c = [int(hexa[i:i + 2], 16) for i in (1, 3, 5)]; g = sum(c) / 3
-    return tuple(round((g + (v - g) * .85) * .42 + 255 * .58) for v in c)
+    return tuple(round((g + (v - g) * 1.0) * .78 + 255 * .22) for v in c)
 
 
 def lebar_teks(s, t, tebal=False):
     from reportlab.pdfbase.pdfmetrics import stringWidth
-    return stringWidth(s, "Helvetica-Bold" if tebal else "Helvetica", t * 1.38) * SEMPIT
+    return stringWidth(s, HT if tebal else HB, t * 1.38) * SEMPIT
 
 
 def bungkus(s, t, lebar, tebal=False):
@@ -50,7 +57,7 @@ class Lembar:
 
     def teks(self, x, y, s, t="label", rata="kiri", tebal=False, w=WARNA_DASAR, lapis="TEKS", putar=0, cek=True):
         """y = garis dasar huruf"""
-        s = str(s); h = HURUF.get(t, t)
+        s = re.sub(r"(?<![A-Za-z0-9])m([23])\b", lambda q: "m" + "²³"[int(q[1]) - 2], str(s)); h = HURUF.get(t, t)
         if not s: return 0
         self.isi.append(dict(j="teks", p=(round(x, 3), round(y, 3)), s=s, h=h, rata=rata, tebal=tebal, w=w, lapis=lapis, putar=putar)); L = lebar_teks(s, h, tebal)
         if cek:
@@ -65,7 +72,7 @@ class Lembar:
 
     # ---- arsir
     def arsir(self, g, jenis):
-        W = (150, 156, 160)
+        W = (105, 112, 118)
         for p in _poli(g):
             x0, y0, x1, y1 = p.bounds
             if (x1 - x0) * (y1 - y0) < .2: continue
@@ -122,7 +129,7 @@ class Lembar:
     def judul_gambar(self, x, y, no, nama, skala=""):
         self.lingkar(x + 3.6, y, 3.4, "sedang", WARNA_DASAR, (255, 255, 255)); self.teks(x + 3.6, y - 1.1, str(no), "sumbu", "tengah", True); L = self.teks(x + 8.6, y + .7, nama.upper(), "judul" if len(nama) < 45 else 2.8, tebal=True)
         self.garis([(x + 7.2, y), (x + 9 + max(L, 24), y)], "sedang", WARNA_DASAR, lapis="NOTASI")
-        if skala: self.teks(x + 8.6, y - 2.9, f"SKALA {skala}", "label")
+        if skala: self.teks(x + 8.6, y - 2.9, "Tanpa skala" if skala.lower() == "tanpa skala" else f"SKALA {skala}", "label")
 
     def label_tepi(self, isi, area, arah="lr", jarak=3.7, lebar=46, turun=None):
         """isi: [(x, y, teks)] titik yang ditunjuk; label disusun di kolom kiri dan kanan area (x0,y0,x1,y1) tanpa garis bersilang"""
@@ -206,7 +213,7 @@ def kop(l, d, info):
     l.garis([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "potong", b, tutup=True, lapis="KOP"); l.garis([(k, y0), (k, y1)], "sedang", b, lapis="KOP"); w = x1 - k - 4; y = y1
     def kotak(judul, isi, tinggi, t="label", tebal=False):
         nonlocal y
-        l.teks(k + 2, y - 3, judul, "kecil", w=(130, 138, 146), lapis="KOP"); yy = y - 7
+        l.teks(k + 2, y - 3, judul, "kecil", w=(85, 94, 103), lapis="KOP"); yy = y - 7
         for s in bungkus(isi or "-", HURUF.get(t, t), w, tebal): l.teks(k + 2, yy, s, t, tebal=tebal, lapis="KOP"); yy -= HURUF.get(t, t) * 1.6
         y = min(y - tinggi, yy + HURUF.get(t, t) * 1.6 - 2.5); l.garis([(k, y), (x1, y)], "tipis", b, lapis="KOP")
     kp = d["kop"]; kotak("PERENCANA", (kp["perusahaan"] or d["perusahaan"]).upper(), 24, 2.6, True); kotak("PROYEK", info["judul"].upper(), 22, 2.6, True); kotak("LOKASI", d["lokasi"].upper(), 14); kotak("PEMILIK", d["pemilik"].upper(), 14)
@@ -214,11 +221,20 @@ def kop(l, d, info):
     kotak("CATATAN", "Ukuran dalam mm, elevasi dalam m dari muka tanah. Jangan mengukur dengan skala. Hitungan proses dan struktur wajib diperiksa ahlinya sebelum dibangun.", 24, "dimensi")
     for n, i in (("DIGAMBAR", kp.get("digambar", "")), ("DIPERIKSA", kp.get("diperiksa", "")), ("DISETUJUI", kp.get("disetujui", ""))): kotak(n, i, 13)
     kotak("STATUS", kp["status"], 10, 2.3, True); kotak("TANGGAL", info["tanggal"], 10); kotak("JUDUL GAMBAR", l.judul.upper(), 24, 2.5, True)
-    l.teks(k + 2, y - 3, "SKALA", "kecil", w=(130, 138, 146), lapis="KOP"); l.teks(k + 2, y - 7, l.skala or "-", "label", lapis="KOP"); l.teks(k + 24, y - 3, "REVISI", "kecil", w=(130, 138, 146), lapis="KOP"); l.teks(k + 24, y - 7, f"{d['revisi']:02d}", "label", lapis="KOP")
-    l.garis([(k, y - 9.5), (x1, y - 9.5)], "tipis", b, lapis="KOP"); l.teks(k + 2, y - 12.5, "NOMOR LEMBAR", "kecil", w=(130, 138, 146), lapis="KOP"); l.teks((k + x1) / 2, max(y0 + 3, y - 21), l.no, 5.2, "tengah", True, lapis="KOP")
+    l.teks(k + 2, y - 3, "SKALA", "kecil", w=(85, 94, 103), lapis="KOP"); l.teks(k + 2, y - 7, l.skala or "-", "label", lapis="KOP"); l.teks(k + 24, y - 3, "REVISI", "kecil", w=(85, 94, 103), lapis="KOP"); l.teks(k + 24, y - 7, f"{d['revisi']:02d}", "label", lapis="KOP")
+    l.garis([(k, y - 9.5), (x1, y - 9.5)], "tipis", b, lapis="KOP"); l.teks(k + 2, y - 12.5, "NOMOR LEMBAR", "kecil", w=(85, 94, 103), lapis="KOP"); l.teks((k + x1) / 2, max(y0 + 3, y - 21), l.no, 5.2, "tengah", True, lapis="KOP")
 
 
 # ====================================================================== penulis
+LEMBUTKAN = True      # warna isian kontras rendah saat PDF ditulis; garis, arsir, panah, dan teks tetap tegas
+
+
+def lembut(isi, garis):
+    """isian jadi pucat dan kurang jenuh. Isian yang sewarna garisnya (panah, titik) atau yang gelap adalah notasi, jadi tetap"""
+    if not LEMBUTKAN or tuple(isi) == tuple(garis) or min(isi) > 250 or max(isi) < 90: return isi
+    g = sum(isi) / 3; return tuple((v + (g - v) * .3) * .5 + 127.5 for v in isi)
+
+
 def tulis_pdf(lembar, file, judul=""):
     from reportlab.pdfgen import canvas
     M = 72 / 25.4; c = canvas.Canvas(file, pageCompression=1); c.setTitle(judul); c.setAuthor("")
@@ -228,7 +244,7 @@ def tulis_pdf(lembar, file, judul=""):
             j = q["j"]
             if j != "png" and j != "teks":
                 c.setLineWidth(q["t"]); c.setStrokeColorRGB(*[v / 255 for v in q["w"]])
-                if q["isi"]: c.setFillColorRGB(*[v / 255 for v in q["isi"]])
+                if q["isi"]: c.setFillColorRGB(*[v / 255 for v in lembut(q["isi"], q["w"])])
             if j == "garis":
                 c.setDash(*(q["putus"], 0) if q["putus"] else ([], 0)); p = c.beginPath(); p.moveTo(*q["p"][0])
                 for a in q["p"][1:]: p.lineTo(*a)
@@ -245,7 +261,7 @@ def tulis_pdf(lembar, file, judul=""):
             elif j == "lingkar": c.circle(*q["p"], q["r"], stroke=1, fill=1 if q["isi"] else 0)
             elif j == "png": c.drawImage(q["file"], *q["p"], *q["ukuran"])
             else:
-                c.setFillColorRGB(*[v / 255 for v in q["w"]]); L = lebar_teks(q["s"], q["h"], q["tebal"]); c.saveState(); c.translate(*q["p"]); c.rotate(q["putar"]); t = c.beginText({"kiri": 0, "tengah": -L / 2, "kanan": -L}[q["rata"]], 0); t.setFont("Helvetica-Bold" if q["tebal"] else "Helvetica", q["h"] * 1.38); t.setHorizScale(SEMPIT * 100); t.textOut(q["s"]); c.drawText(t); c.restoreState()
+                c.setFillColorRGB(*[v / 255 for v in q["w"]]); L = lebar_teks(q["s"], q["h"], q["tebal"]); c.saveState(); c.translate(*q["p"]); c.rotate(q["putar"]); t = c.beginText({"kiri": 0, "tengah": -L / 2, "kanan": -L}[q["rata"]], 0); t.setFont(HT if q["tebal"] else HB, q["h"] * 1.38); t.setHorizScale(SEMPIT * 100); t.textOut(q["s"]); c.drawText(t); c.restoreState()
         c.showPage()
     c.save(); return file
 

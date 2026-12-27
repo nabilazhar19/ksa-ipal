@@ -2,11 +2,11 @@
 mendapat denah, tampak, potongan, detail, struktur, pipa, dan listrik yang lengkap."""
 import datetime, math, os, tempfile
 import numpy as np
-from shapely.geometry import box, Point
+from shapely.geometry import box, Point, Polygon
 from shapely.ops import unary_union
 from shapely import affinity
 from . import pandang as V, pid
-from .kanvas import Lembar, WARNA_DASAR, HUBUNG, LEMBUT, TEPI, ISI, HURUF, kop, tulis_pdf, tulis_json, bungkus
+from .kanvas import Lembar, WARNA_DASAR, HUBUNG, LEMBUT, TEPI, ISI, HURUF, kop, tulis_pdf, tulis_json, bungkus, pucat
 from ..pipa import rekap
 
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
@@ -81,8 +81,9 @@ class Set:
             nm = SINGKAT.get(nm, nm)
             if not nm: continue
             q = max(V._poli(g), key=lambda q: q.area)
+            if q.buffer(-.45 / ke.s).is_empty: continue
             if nm not in b or q.area > b[nm].area: b[nm] = q
-        o = sorted(b.items(), key=lambda q: -q[1].area)[:maks]
+        o = sorted(b.items(), key=lambda q: -q[1].area)[:maks]; self.bentuk = {n: affinity.affine_transform(q, [ke.s, 0, 0, ke.s, ke.dx, ke.dy]) for n, q in o}
         return [(*ke(q.representative_point().x, q.representative_point().y), n) for n, q in o] + list(lebih)
 
     def panel(self, l, area, arah, potong, no, nama, maks=None, cat=None, jt=None, tepi=(0, 0, 0, 0), tanah=False, **k):
@@ -103,15 +104,17 @@ class Set:
     def tanah(self, l, ke, arah, c, b):
         i = 1 if arah in ("selatan", "utara") else 0; k = ("x0", "x1") if i == 0 else ("y0", "y1"); s = [q for q in self.M.sel if q[k[0]] - q["t"] <= c <= q[k[1]] + q["t"]]; kt = []
         for q in s: u0, u1 = self._uv(arah, q); kt.append(box(u0 - q["t"], q["dasar"] - q["td"] - 50, u1 + q["t"], q["atas"]))
-        g = box(b[0] - 500, b[1] - 300, b[2] + 500, 0).difference(unary_union(kt)); g = affinity.affine_transform(g, [ke.s, 0, 0, ke.s, ke.dx, ke.dy]); l.bidang(g, ISI["tanah"], 0); l.arsir(g, "tanah")
-        for q in V._poli(g): x0, _, x1, y1 = q.bounds; l.garis([(x0, y1), (x1, y1)], "tanah", (120, 104, 80)) if abs(y1 - ke(0, 0)[1]) < .1 else None
+        g = box(b[0] - 300, b[1] - 300, b[2] + 300, 0).difference(unary_union(kt)); g = affinity.affine_transform(g, [ke.s, 0, 0, ke.s, ke.dx, ke.dy]); l.bidang(g, ISI["tanah"], 0); l.arsir(g, "tanah")
+        y = ke(0, 0)[1]; t = g.intersection(box(-1e3, y - .05, 1e4, y + 1))
+        for q in V._poli(t): x0, _, x1, _ = q.bounds; l.garis([(x0, y), (x1, y)], "tanah", (120, 104, 80)) if x1 - x0 > .3 else None
 
     def air(self, l, ke, arah, c, hanya=None):
         for s in ([hanya] if hanya else self.kena(arah, c)):
             u0, u1 = self._uv(arah, s); x0, y = ke(u0, s["air"] if s["air"] is not None else 0); x1, _ = ke(u1, 0); xb, yb = ke((u0 + u1) / 2, s["atas"]); nm = s["nama"].upper()
             if s["air"] is not None: l.garis([(x0, y), (x1, y)], .18, (90, 150, 190), [1.6, .7], "NOTASI"); q = x0 + min(4, (x1 - x0) * .2); l.garis([(q, y), (q + .9, y + 1.4), (q - .9, y + 1.4)], "tipis", (90, 150, 190), tutup=True, isi=(255, 255, 255), lapis="NOTASI")
             t = bungkus(nm, HURUF["label"], max(12, x1 - x0 - 1), True)
-            for i, w in enumerate(t): l.teks(xb, y - 3.6 - i * 2.9, w, "label", "tengah", True)
+            from .kanvas import lebar_teks
+            for i, w in enumerate(t): z = lebar_teks(w, HURUF["label"], True) / 2 + .7; l.garis([(xb - z, y - 4.3 - i * 2.9), (xb + z, y - 4.3 - i * 2.9), (xb + z, y - 1.4 - i * 2.9), (xb - z, y - 1.4 - i * 2.9)], 0, isi=(255, 255, 255), tutup=True, lapis="TEKS"); l.teks(xb, y - 3.6 - i * 2.9, w, "label", "tengah", True)
 
     def ukur_denah(self, l, ke, b, kanan=False, bawah=True, rinci=True):
         """as, rantai ukuran as, dan rantai muka dinding di atas dan kiri"""
@@ -132,9 +135,9 @@ class Set:
         z = sorted({s["dasar"] - s["td"] for s in ss} | {s["dasar"] for s in ss} | {s["atas"] for s in ss} | {0}); xl = ke(f[0], 0)[0] - 2; bersih = [z[0]]
         for q in z[1:]:
             if q - bersih[-1] > 60: bersih.append(q)
-        xk = ke(b[0] - 500, 0)[0]; l.rantai([ke(0, q)[1] for q in bersih], xk + 1, xk - 4, "y", bersih)
+        xk = ke(b[0] - 300, 0)[0]; l.rantai([ke(0, q)[1] for q in bersih], xk + 1, xk - 4, "y", bersih)
         if level:
-            xr = ke(b[2] + 500, 0)[0] + 1; lv = {}
+            xr = ke(b[2] + 300, 0)[0] + 1; lv = {}
             for s in ss:
                 lv.setdefault(s["atas"], "atas " + s["nama"].lower()); lv.setdefault(s["dasar"], "dasar " + s["nama"].lower())
                 if s["air"] is not None: lv.setdefault(s["air"], "air " + s["nama"].lower())
@@ -186,8 +189,26 @@ class Set:
 
     def sampul(self, l):
         l.skala = "-"; l.teks(24, 270, "GAMBAR KERJA", 4.2, tebal=True, w=(120, 130, 140)); y = l.paragraf(24, 258, self.judul.upper(), 170, 7, True, jarak=1.4); l.teks(24, y - 1, self.p["lokasi"], 3)
-        if self.png: w = 176; l.png(self.png[0], 18, y - 14 - w * self.png[1], w, w * self.png[1])
+        a = V.iso(-128, 30); r = V.lihat(self.M, a); T = self.tanah_iso(a, self.batas(V.lihat(self.M, "denah"))); ke, _ = V.pas(self.batas(r, [T.bounds]), (16, 40, 196, y - 14), 5); V.gambar(l, r, ke); self.gambar_tanah_iso(l, r, ke, T)
         d = [(n, j) for n, j, _ in self.semua]; l.teks(204, 278, "DAFTAR GAMBAR", "judul", tebal=True); tg = min(5.0, 250 / (len(d) + 1)); l.tabel(204, 274, [("No.", 18, "kiri"), ("Judul", 138, "kiri")], d, "label" if tg > 4 else "dimensi", tg)
+
+    def tanah_iso(self, a, b, m=700):
+        """bidang tanah +-0 yang terlihat di isometri: berlubang di tapak bak dan tertutup benda di atas tanah. b = batas denah"""
+        UV = np.stack([np.array(q, float) for q in a[:2]], 1); L = self.L; kotak = lambda x0, x1, y0, y1: Polygon(np.array([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], float) @ UV); S = [kotak(*L[:4])]
+        for q in V._bagian(self.M):
+            if q["hi"][2] <= 1 or q["tag"] in ("air", "lk"): continue
+            for f in q["F"]:
+                k = V._klip(f, np.array([0, 0, 1.]), 0.); g = None if k is None else V._pol(k @ UV)
+                if g is not None: S.append(g.buffer(.5))
+        return kotak(b[0] - m, b[2] + m, b[1] - m, b[3] + m).difference(unary_union(S))
+
+    def gambar_tanah_iso(self, l, r, ke, T, w=(166, 124, 82), op=.6):
+        """tanah cokelat 60%: warnanya dicampur langsung, jadi tetap garis asli dan tajam saat di-zoom"""
+        cam = lambda c: tuple(round(op * p + (1 - op) * q) for p, q in zip(w, c)); skl = lambda g: affinity.affine_transform(g, [ke.s, 0, 0, ke.s, ke.dx, ke.dy]); t = skl(T); l.bidang(t, cam((255, 255, 255)), "tipis", (120, 90, 60))
+        for g, bh, tg, nm in reversed(r["belakang"]):
+            g = skl(g).intersection(t)
+            if g.area > .03: l.bidang(g, cam((214, 218, 221) if bh in ("beton", "beton2") else ISI["bata"] if bh == "bata" else pucat(V.WARNA.get(bh, "#999999"))), "tipis", cam(TEPI))
+        l.bidang(t, None, "tipis", (120, 90, 60))
 
     def catatan(self, l):
         l.skala = "-"; p, h, S = self.p, self.h, self.S; st, tn = p["struktur"], p["tanah"]; l.teks(18, 279, "CATATAN UMUM", "judul", tebal=True); y = 272
@@ -215,7 +236,7 @@ class Set:
         if L["panjang"]: l.teks(110, y - 10, f"Lahan tersedia menurut pemilik {_n(L['panjang'] / (1000 if L['panjang'] > 200 else 1))} x {_n(L['lebar'] / (1000 if L['lebar'] > 200 else 1))} m.", "sub")
         else: l.teks(110, y - 10, "Batas lahan, bangunan sekitar, dan arah utara belum diukur. Lengkapi dari hasil ukur lapangan.", "sub")
         x, yy = 345, 268; l.garis([(x, yy), (x + 3, yy - 9), (x, yy - 6.5), (x - 3, yy - 9)], "sedang", WARNA_DASAR, isi=(255, 255, 255), tutup=True); l.teks(x, yy + 1.4, "U*", "sumbu", "tengah", True); l.teks(x, yy - 13, "*arah gambar", "kecil", "tengah")
-        l.label_tepi(self.label(r, ke, maks=14, tanpa=("akses",)), (AREA[0] + 46, 80, ke(b[2], 0)[0] + 16, 250), "r", lebar=36)
+        l.label_tepi(self.label(r, ke, maks=14, tanpa=("akses",)), (AREA[0] + 46, 80, q[1][0] + 9, 250), "r", lebar=36)      # di luar garis ukuran jalur kerja
 
     def denah(self, l, z, nama, struktur=False):
         kw = dict(buang=("akses",)) if z is not None else {}
@@ -243,7 +264,7 @@ class Set:
         H = (AREA[3] - AREA[1]) / 2
         for i, a in enumerate(arah):
             y0 = AREA[1] + (H + 2) * (1 - i); big = [-1e6, 1e6, -1e6, 1e6, 0, 1e6]; r, ke, b, n = self.panel(l, (AREA[0], y0, AREA[2], y0 + H - 4), a, None, i + 1, f"Tampak {a}", 40, tepi=(66, 18, 62, 2), kotak=big); x0, y = ke(b[0], 0); x1 = ke(b[2], 0)[0]; l.garis([(x0 - 8, y), (x1 + 8, y)], "tanah", (120, 104, 80))
-            for s in self.M.sel: u0, u1 = self._uv(a, s); p0, p1 = ke(u0 - s["t"], max(s["dasar"] - s["td"], -99999)), ke(u1 + s["t"], 0); yb = max(p0[1], y - 9); l.garis([(p0[0], y), (p0[0], yb), (p1[0], yb), (p1[0], y)], "tipis", LEMBUT, [1.2, .8])
+            for s in self.M.sel: u0, u1 = self._uv(a, s); p0, p1 = ke(u0 - s["t"], max(s["dasar"] - s["td"], -99999)), ke(u1 + s["t"], 0); yb = max(p0[1], y - 9); [l.garis([(xx, y), (xx, yb)], "tipis", LEMBUT, [1.2, .8]) for xx in (p0[0], p1[0])]
             z = sorted({s["atas"] for s in self.M.sel} | {0, b[3]}); q = [z[0]]
             for v in z[1:]:
                 if (v - q[-1]) * ke.s > 3.6: q.append(v)
@@ -326,19 +347,20 @@ class Set:
             if y > AREA[1] + H + 6: y = l.paragraf(x, y, f"{n}: {i}.", 140, "label") - .8
 
     def detail(self, l, judul, k):
-        w = (AREA[2] - AREA[0]) / 2; m = [(k[i] + k[i + 1]) / 2 for i in (0, 2, 4)]; H = (AREA[3] - AREA[1]) / 2; pk = [("denah", k[5] + 1, "Denah", (AREA[0], AREA[1] + H + 4, AREA[0] + w - 6, AREA[3])), ("selatan", k[2] - 1, "Tampak depan", (AREA[0], AREA[1], AREA[0] + w - 6, AREA[1] + H - 6)), ("timur", k[1] + 1, "Tampak samping", (AREA[0] + w, AREA[1], AREA[2], AREA[1] + H - 6))]
+        w = (AREA[2] - AREA[0]) / 2; m = [(k[i] + k[i + 1]) / 2 for i in (0, 2, 4)]; H = (AREA[3] - AREA[1]) / 2; pk = [("denah", k[5] + 1, "Denah", (AREA[0], AREA[1] + H + 4, AREA[0] + w - 6, AREA[3])), (*(("utara", k[3] + 1) if (k[2] + k[3]) / 2 > self.L[3] or k[5] < 500 else ("selatan", k[2] - 1)), "Tampak depan", (AREA[0], AREA[1], AREA[0] + w - 6, AREA[1] + H - 6)), ("timur", k[1] + 1, "Tampak samping", (AREA[0] + w, AREA[1], AREA[2], AREA[1] + H - 6))]
         for i, (a, c, n, ar) in enumerate(pk):
-            r = self.lihat(a, c, kotak=k)
+            bg = ("akses", "media", "sekat", "settler", "Tapak kaki tangga", "Railing tinggi 1,10 m") if any(kode in judul for kode in ("B-101", "F-30", "P-301", "D-401", "P-101")) else ()
+            r = self.lihat(a, c, kotak=k, buang=bg)
             if not r["belakang"]: continue
-            r, ke, b, q = self.panel(l, ar, a, c, i + 1, n, 5, tepi=(12, 14, 40, 6), kotak=k); u = np.array(V.ARAH[a][0], float)
-            al = [g for g, bh, tg, nm in r["belakang"] if tg in ("alat", "settler", "sekat")]
+            r, ke, b, q = self.panel(l, ar, a, c, i + 1, n, 5, tepi=(12, 14, 40, 6), kotak=k, buang=bg); u = np.array(V.ARAH[a][0], float)
+            al = [g for g, bh, tg, nm in r["belakang"] if tg == "alat"] or [g for g, bh, tg, nm in r["belakang"] if tg in ("settler", "sekat")]
             if al:
                 B = unary_union(al).bounds; y = ke(0, b[1])[1] - 5; x = ke(b[0], 0)[0] - 5; l.dimensi(ke(B[0], B[1]), ke(B[2], B[1]), y, "x", f"{B[2] - B[0]:.0f}"); l.dimensi(ke(B[0], B[1]), ke(B[0], B[3]), x, "y", f"{B[3] - B[1]:.0f}")
             l.label_tepi(self.label(r, ke, maks=9, pipa=True), (ar[0], ar[1] + 14, ke(b[2], 0)[0] + 2, ar[3] - 4), "r", lebar=32)
         self.isometri(l, (AREA[0] + w, AREA[1] + H + 4, AREA[2], AREA[3]), 4, "Isometri", kotak=k)
     
     def isometri(self, l, ar, no, nama, kotak=None, tag=None, maks=5):
-        a = V.iso(-128, 30); r = V.lihat(self.M, a, None, kotak=None if kotak is None else [kotak[0], kotak[1], kotak[2], kotak[3], kotak[4], kotak[5]], tag=tag, buang=("dasar", "dinding", "tutup", "isi", "akses") if kotak or tag else ())
+        a = V.iso(-128, 30); r = V.lihat(self.M, a, None, kotak=None if kotak is None else [kotak[0], kotak[1], kotak[2], kotak[3], kotak[4], kotak[5]], tag=tag, buang=("dasar", "dinding", "tutup", "isi", "akses", "media", "settler", "sekat", "Tapak kaki tangga") if kotak or tag else ())
         if not r["belakang"]: return None
         b = self.batas(r); ke, n = V.pas(b, (ar[0] + 4, ar[1] + 6, ar[2] - 4, ar[3] - 2), maks); V.gambar(l, r, ke); l.judul_gambar(ar[0], ar[1] - 5, no, nama, "tanpa skala"); return r, ke, b
 
@@ -352,7 +374,7 @@ class Set:
         else: T = T + [b for b in self.S["batang"] if b["elemen"] == "Tepi lubang" and abs(b["pts"][0][2] - b["pts"][-1][2]) < 1]
         r, ke, b, n = self.panel(l, AREA, "denah", max(s["dasar"] for s in M.sel) + 120 if lapis != "tutup" else None, 1, f"Penulangan pelat {'tutup' if lapis == 'tutup' else 'dasar, lapis ' + lapis}", 25, tepi=(68, 40, 52, 26), tag=("dasar", "dinding") if lapis != "tutup" else ("dasar", "dinding", "tutup")); self.ukur_denah(l, ke, b, rinci=False); self.batang(l, T, ke, lambda q: (q[0], q[1]), (AREA[0] + 48, 70, ke(b[2], 0)[0] + 9, 252))
 
-    def batang(self, l, T, ke, uv, area, maks=18, arah="r", titik=None):
+    def batang(self, l, T, ke, uv, area, maks=18, arah="r", titik=None, hitung=True):
         """garis tulangan + label kode BBS; titik = fungsi yang menentukan batang yang terlihat sebagai titik"""
         W = {8: (120, 90, 60), 10: (70, 130, 95), 13: (60, 100, 165), 16: (130, 95, 175), 19: (180, 70, 60)}; k = {}
         for b in T:
@@ -363,7 +385,7 @@ class Set:
             else: l.garis(B, t, w, lapis="MODEL"); k.setdefault(b["kode"], []).append((math.dist(*max(zip(B, B[1:]), key=lambda s: math.dist(*s))), B, b))
         lb = []
         for kd, q in sorted(k.items(), key=lambda q: -len(q[1]))[:maks]:
-            _, B, b = q[len(q) // 2]; a, c = max(zip(B, B[1:]), key=lambda s: math.dist(*s)); f = .5 + .3 * math.sin(len(lb) * 2.4); lb.append((a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f, f"{kd}  {len(q)} D{b['d']}" + (f"-{b['s']}" if b["s"] else "")))
+            _, B, b = q[len(q) // 2]; a, c = max(zip(B, B[1:]), key=lambda s: math.dist(*s)); f = .5 + .3 * math.sin(len(lb) * 2.4); lb.append((a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f, (f"{kd}  {len(q)} D{b['d']}" if hitung else f"{kd}  D{b['d']}") + (f"-{b['s']}" if b["s"] else "")))
         if arah == "atas": self.label_atas(l, lb, area[0], area[2], area[3])
         else: l.label_tepi(lb, area, arah, lebar=40)
 
@@ -380,7 +402,7 @@ class Set:
                 elif lo < v < hi:
                     for p0, p1 in zip(t["pts"], t["pts"][1:]):
                         if min(p0[s], p1[s]) <= v <= max(p0[s], p1[s]) and abs(p1[s] - p0[s]) > 60: f = (v - p0[s]) / (p1[s] - p0[s]); m = [p0[k] + (p1[k] - p0[k]) * f for k in range(3)]; T.append({**t, "pts": [m, m]}); break
-            self.batang(l, T, ke, lambda p: (p[0] * u[0] + p[1] * u[1], p[2]), (ar[0], ar[1] + 14, ke(b[2], 0)[0] + 5, ar[3] - 3), 14)
+            self.batang(l, T, ke, lambda p: (p[0] * u[0] + p[1] * u[1], p[2]), (ar[0], ar[1] + 14, ke(b[2], 0)[0] + 5, ar[3] - 3), 14, hitung=False)
 
     def jalur_dinding(self):
         o = []
@@ -394,13 +416,13 @@ class Set:
             y0 = AREA[1] + (H + 2) * (1 - i); a = "selatan" if ax == 1 else "barat"; u = np.array(V.ARAH[a][0], float); T = []
             for t in self.S["batang"]:
                 if t["elemen"] not in ("Dinding", "Tambahan kaki dinding", "Tepi selongsong 6 inci", "L sudut dinding"): continue
-                c = [p[ax] for p in t["pts"]]; m = c[1] if len(c) > 2 else c[0]
-                if abs(m - v) < 110 and (t["elemen"] != "L sudut dinding"): T.append(t)
+                p0, p1 = max(zip(t["pts"], t["pts"][1:]), key=lambda s: math.dist(*s))      # batang milik dinding ini kalau bagian terpanjangnya ada di bidang dinding
+                if abs(p0[ax] - v) < 110 and abs(p1[ax] - v) < 110 and (t["elemen"] != "L sudut dinding"): T.append(t)
             r, ke, b, q = self.panel(l, (AREA[0], y0, AREA[2], y0 + H - 4), a, v, i + 1, f"Dinding {nm}", 25, tepi=(16, 20, 56, 4), tag=("dasar", "dinding"), sampai=v + (-1 if ax else 1)); self.batang(l, T, ke, lambda p: (p[0] * u[0] + p[1] * u[1], p[2]), (AREA[0], y0 + 12, ke(b[2], 0)[0] + 6, y0 + H - 6), 10)
             g = self.g["x" if ax == 1 else "y"]; w = sorted([(t, q_ * (u[0] if ax == 1 else u[1])) for t, q_ in g], key=lambda q: q[1]); yb = ke(0, b[1])[1]; w = [t for t in w if b[0] - 200 < t[1] < b[2] + 200]
             if len(w) > 1: l.rantai([ke(t[1], 0)[0] for t in w], yb, yb - 5, "x", [t[1] for t in w])
             for t, q_ in w: l.sumbu(ke(q_, 0)[0], yb - 11, t, 2.6)
-        l.teks(24, 14 + 4, "Dua lapis (muka dalam dan muka luar) digambar bersamaan. Jumlah dan panjang tiap kode ada di bar bending schedule.", "label")
+        l.teks(24, 14 + 4, "Dua lapis (muka dalam dan muka luar) digambar bersamaan. Tulangan tegak di sudut terlihat di dua dinding, jadi jumlah pesan memakai bar bending schedule. Jumlah dan panjang tiap kode ada di bar bending schedule.", "label")
 
     def detail_besi(self, l):
         l.skala = "Tanpa skala"; st = self.p["struktur"]; W = (60, 100, 165); B = ISI["beton"]
@@ -414,9 +436,9 @@ class Set:
         l.label_tepi([(x + 43, y + 24, "Waterstop PVC 200 mm menerus di sambungan cor"), (x + 46.5, y + 70, "Tulangan tegak, kaki masuk pelat 300 mm"), (x + 45, y + 49, "Tulangan mendatar di sisi dalam tulangan tegak"), (x + 80, y + 16, "Tulangan atas pelat"), (x + 80, y + 4, "Tulangan bawah pelat"), (x + 51, y + 60, "Selimut beton 50 mm")], (x, y, x + 94, y + 84), "r", lebar=42)
         # 2 sudut dinding (denah)
         x, y = 226, 190; l.bidang(unary_union([box(x, y, x + 18, y + 70), box(x, y + 52, x + 80, y + 70)]), B, "potong"); 
-        for o in (3.5, 14.5): l.garis([(x + o, y + 2), (x + o, y + 70 - o), (x + 78, y + 70 - o)], .5, W)
-        l.garis([(x + 16, y + 20), (x + 16, y + 54), (x + 16 - 6, y + 54)], .1, W); l.garis([(x + 12.5, y + 16), (x + 12.5, y + 57.5), (x + 58, y + 57.5)], .5, (180, 70, 60)); judul(214, 168, 2, "Sudut dinding (denah)")
-        l.label_tepi([(x + 50, y + 57.5, "Batang L D13-150, kaki 800 mm, di sisi dalam bak"), (x + 70, y + 66.5, "Tulangan mendatar sisi luar menerus di sudut, lewatan 650 mm (D10)"), (x + 14.5, y + 10, "Tulangan mendatar dinding sisi lain")], (x, y, x + 84, y + 70), "r", lebar=40)
+        for a, b, o in ((2, 58, 3.5), (12, 78, 5)): l.garis([(x + o, y + a), (x + o, y + 70 - o), (x + b, y + 70 - o)], .5, W)      # sisi luar: dibelokkan 650 mm ke dinding sebelah
+        l.garis([(x + 14.5, y + 2), (x + 14.5, y + 63), (x + 7, y + 63)], .5, W); l.garis([(x + 78, y + 55.5), (x + 7.5, y + 55.5), (x + 7.5, y + 61.5)], .5, W); l.garis([(x + 12.6, y - 0 + 8), (x + 12.6, y + 57.4), (x + 62, y + 57.4)], .6, (180, 70, 60)); judul(214, 168, 2, "Sudut dinding (denah)")
+        l.label_tepi([(x + 50, y + 57.5, "Batang L D13-150, kaki 800 mm, di sisi dalam bak"), (x + 70, y + 66.5, "Tulangan mendatar sisi luar menerus di sudut, lewatan 650 mm (D10)"), (x + 74, y + 55.5, "Tulangan mendatar sisi dalam, kait 100 mm di ujung")], (x, y, x + 84, y + 70), "r", lebar=40)
         # 3 tepi lubang
         x, y = 50, 60; l.bidang(box(x, y, x + 90, y + 72).difference(box(x + 30, y + 24, x + 60, y + 48)), B, "potong")
         for q in range(9):
@@ -444,7 +466,7 @@ class Set:
         for i, s in enumerate(urut):
             x = 42 + i * w; b = w - 16; a = s["air"]; l.garis([(x, f(s["dasar"])), (x + b, f(s["dasar"])), (x + b, f(a if a is not None else s["dasar"])), (x, f(a if a is not None else s["dasar"]))], 0, isi=(222, 237, 246), tutup=True); l.garis([(x, f(s["atas"])), (x, f(s["dasar"])), (x + b, f(s["dasar"])), (x + b, f(s["atas"]))], .3, WARNA_DASAR)
             if a is not None:
-                l.garis([(x, f(a)), (x + b, f(a))], .2, (90, 150, 190), [1.5, .8]); l.teks(x + b / 2, f(a) + .9, "Air " + _lv(a), "label", "tengah", True, w=(50, 110, 150))
+                l.garis([(x, f(a)), (x + b, f(a))], .2, (90, 150, 190), [1.5, .8]); l.teks(x + b / 2, f(a) - 3.4, "Air " + _lv(a), "label", "tengah", True, w=(50, 110, 150))
                 if lama is not None: xx = x - 8; t = lama - a; l.teks(xx, f(max(a, lama)) + 5.4, ("Turun " if t >= 0 else "Dipompa ") + f"{abs(t):.0f}", "kecil", "tengah"); l.garis([(x - 14, f(lama)), (x - 8, f(lama)), (x - 8, f(a)), (x, f(a))], .2, (120, 88, 62))
                 lama = a
             t = bungkus(s["nama"].upper(), 2.3, b + 10, True); [l.teks(x + b / 2, f(z1) + 8 - k * 3.2, v, "sub", "tengah", True) for k, v in enumerate(t)]; l.teks(x + b / 2, f(s["dasar"]) - 3.4, "Dasar " + _lv(s["dasar"]), "dimensi", "tengah"); l.teks(x + b / 2, f(s["atas"]) + 1.2, "Atas " + _lv(s["atas"]), "dimensi", "tengah")
@@ -477,7 +499,7 @@ class Set:
             if c: l.tabel(16 + i * 173, AREA[1] + 70, kol, c, "dimensi", 4)
 
     def daftar_alat(self, l):
-        l.skala = "-"; l.teks(18, 279, "DAFTAR ALAT", "judul", tebal=True); y = l.tabel(18, 275, [("Kode", 22, "kiri"), ("Nama", 48, "kiri"), ("Spesifikasi minimum", 150, "kiri"), ("Jumlah", 18, "tengah"), ("kW", 16, "kanan")], [[a["kode"], a["nama"], a["spek"], a["jumlah"], _n(a["kw"], 2) if a["kw"] else "-"] for a in self.M.alat]); l.teks(18, y - 8, "DAFTAR KATUP DAN ALAT UKUR", "judul", tebal=True)
+        l.skala = "-"; l.teks(18, 279, "DAFTAR ALAT", "judul", tebal=True); y = l.tabel(18, 275, [("Kode", 22, "kiri"), ("Nama", 48, "kiri"), ("Spesifikasi minimum", 150, "kiri"), ("Jumlah", 18, "tengah"), ("kW", 16, "kanan")], [[a["kode"], a["nama"], __import__("re").sub(r"(?<=\d)\.(?=\d)", ",", a["spek"]).replace("60 derajat", "60°"), a["jumlah"], _n(a["kw"], 2) if a["kw"] else "-"] for a in self.M.alat]); l.teks(18, y - 8, "DAFTAR KATUP DAN ALAT UKUR", "judul", tebal=True)
         T = [[k["kode"], pid.JENIS.get(k["jenis"], k["jenis"]), pid.UK.get(n["od"], n["od"]), n["nama"], _lv(k["p"][2])] for n, ks in pid.katup_per_jalur(self.M) for k in ks]; T.sort(key=lambda q: (q[0].split("-")[-1], q[0])); m = math.ceil(len(T) / 2); kol = [("Kode", 18, "kiri"), ("Jenis", 26, "kiri"), ("Ukuran", 16, "tengah"), ("Jalur", 74, "kiri"), ("Elevasi", 20, "kanan")]
         for i, c in enumerate((T[:m], T[m:])):
             if c: l.tabel(18 + i * 162, y - 12, kol, c, "dimensi", 4)
@@ -504,7 +526,7 @@ class Set:
         if f: T += [["P-301A/B", "Pelampung di penampung 1", "Jalan saat penampung 1 penuh, mati saat rendah. Cuci balik filter tiap hari 10 menit atau saat selisih PI-301 dan PI-303 melewati 0,5 bar.", "Beban lebih, air rendah"], ["P-401A/B", "Ikut pompa filter", "Hanya membubuhkan klorin saat pompa filter jalan. Sisa klorin di titik keluar 0,5 sampai 1 mg/l.", "Tangki kosong"]]
         T += [[b[0], "Lihat outline", b[1], "Beban lebih"] for b in h["beban"] if not any(b[0].split("/")[0] in q[0] or q[0].startswith(b[0]) for q in T)]
         y = l.tabel(18, 274, [("Alat", 24, "kiri"), ("Pengendali", 46, "kiri"), ("Cara kerja", 200, "kiri"), ("Pengaman", 62, "kiri")], T, "sub", 7); l.teks(18, y - 10, "MENYALAKAN PERTAMA KALI", "judul", tebal=True); y -= 17
-        for i, t in enumerate(["Isi semua bak dengan air bersih sampai muka air rencana, periksa kebocoran dan arah aliran.", "Nyalakan blower, atur katup tiap baris diffuser sampai gelembungnya merata.", "Masukkan bibit lumpur aktif dari IPAL lain sebanyak 5 sampai 10 persen volume aerasi.", f"Alirkan air limbah bertahap: 25 persen di minggu pertama sampai penuh di minggu keempat." + (f" Setel katup boks pembagi sampai mistar V-notch menunjuk {h['vnotch']:.0f} mm." if h.get("vnotch") else ""), "Ambil contoh air masuk dan keluar tiap minggu. Kirim ke laboratorium terakreditasi setelah hasil stabil.", "Sedot lumpur bak anaerob dan pemisah lemak sesuai jadwal di outline."]): l.teks(18, y, f"{i + 1}.", "sub"); y = l.paragraf(24, y, t, 300, "sub") - 1
+        for i, t in enumerate(["Isi semua bak dengan air bersih sampai muka air rencana, periksa kebocoran dan arah aliran.", "Nyalakan blower, atur katup tiap baris diffuser sampai gelembungnya merata.", "Masukkan bibit lumpur aktif dari IPAL lain sebanyak 5 sampai 10 persen volume aerasi.", f"Alirkan air limbah bertahap: 25 persen di minggu pertama sampai penuh di minggu keempat." + (f" Setel katup boks pembagi sampai mistar V-notch menunjuk {h['vnotch']:.0f} mm." if h.get("vnotch") else ""), "Ambil contoh air masuk dan keluar tiap minggu. Kirim ke laboratorium terakreditasi setelah hasil stabil.", "Sedot lumpur bak anaerob dan pemisah lemak sesuai jadwal perawatan."]): l.teks(18, y, f"{i + 1}.", "sub"); y = l.paragraf(24, y, t, 300, "sub") - 1
 
     # ---- semua
     def buat(self, hanya=None):

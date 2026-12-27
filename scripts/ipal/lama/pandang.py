@@ -57,9 +57,11 @@ def lihat(M, arah, potong=None, sampai=None, tag=None, buang=(), kotak=None, tem
     """-> dict(potong=[(poligon, bahan, tag, nama)], belakang=[(poligon, bahan, tag, nama)]) dalam mm asli.
     potong = koordinat bidang potong (z untuk denah, y atau x untuk potongan), kotak = batas [x0,x1,y0,y1,z0,z1]"""
     u, v, d = (np.array(q, float) for q in (ARAH[arah] if isinstance(arah, str) else arah)); buang = set(buang) | SEMBUNYI
-    c0 = None if potong is None else potong * d[np.argmax(np.abs(d))]; UV = np.stack([u, v], 1); depan, iris = [], []; kunci_arah = arah if isinstance(arah, str) else tuple(np.round(np.concatenate(arah), 4))
+    c0 = None if potong is None else potong * d[np.argmax(np.abs(d))]; UV = np.stack([u, v], 1); depan, iris = [], []; kunci_arah = arah if isinstance(arah, str) else tuple(np.round(np.concatenate(arah), 4)); miring = not isinstance(arah, str); muka3 = []
     for b in _bagian(M):
         if (b["tag"] in buang and b["tag"] != "lk") or (tag is not None and b["tag"] not in tag): continue
+        if b["nama"] in buang: continue
+        if kotak is not None and not isinstance(arah, str) and (b["hi"] - b["lo"]).max() < 400 and any(not kotak[2 * i] <= (b["lo"][i] + b["hi"][i]) / 2 <= kotak[2 * i + 1] for i in range(3)): continue
         if kotak is not None and any(b["hi"][i] < kotak[2 * i] or b["lo"][i] > kotak[2 * i + 1] for i in range(3)): continue
         z0 = float(np.minimum(b["lo"] * d, b["hi"] * d).sum()); z1 = float(np.maximum(b["lo"] * d, b["hi"] * d).sum()); F = b["F"]
         if c0 is not None:
@@ -82,8 +84,8 @@ def lihat(M, arah, potong=None, sampai=None, tag=None, buang=(), kotak=None, tem
                 n = n / L
                 if n @ d > -1e-3: continue
                 g = _pol(f @ UV)
-                if g is not None: grup.setdefault(tuple(np.round(n, 2)) + (round(float(n @ f[0]) / 2),), []).append((g, float((f @ d).min()), float((f @ d).mean())))
-            for gs in grup.values(): depan.append((min(q[1] for q in gs) * .0 + sum(q[2] for q in gs) / len(gs), unary_union([q[0] for q in gs]).buffer(0), b["bahan"], b["tag"], b["nama"]))
+                if g is not None: grup.setdefault(tuple(np.round(n, 2)) + (round(float(n @ f[0]) / 2),), []).append((g, float((f @ d).min()), float((f @ d).mean()), (n, f[0])))
+            for gs in grup.values(): depan.append((min(q[1] for q in gs) * .0 + sum(q[2] for q in gs) / len(gs), unary_union([q[0] for q in gs]).buffer(0), b["bahan"], b["tag"], b["nama"])); muka3.append([(q[0], *q[3]) for q in gs])
         else:
             k = (b["k"], kunci_arah) if b["k"] and penuh else None
             if k and k in M._silang: g, o0 = M._silang[k]; w = (b["o"] - o0) @ UV; g = affinity.translate(g, *w)
@@ -92,7 +94,9 @@ def lihat(M, arah, potong=None, sampai=None, tag=None, buang=(), kotak=None, tem
                 if not gs: continue
                 g = unary_union([q.buffer(.4, join_style=2) for q in gs]).simplify(.5)
                 if k: M._silang[k] = (g, b["o"])
+            if miring: muka3.append(_muka_depan(F, d, UV))
             depan.append((max(z0, c0 if c0 is not None else -1e18), g, b["bahan"], b["tag"], b["nama"]))
+    if miring: return _isometri(depan, muka3, kotak, UV)
     depan.sort(key=lambda q: q[0]); G = [q[1] for q in depan]; muka = [q[0] for q in iris]; batas = None
     if kotak is not None:
         k = np.array([[kotak[i], kotak[2 + j], kotak[4 + l]] for i in (0, 1) for j in (0, 1) for l in (0, 1)]) @ UV; batas = box(*k.min(0), *k.max(0))
@@ -106,6 +110,41 @@ def lihat(M, arah, potong=None, sampai=None, tag=None, buang=(), kotak=None, tem
         if g.area > 60: bel.append((g, bh, tg, nm))
     if batas is not None: iris = [(g.intersection(batas), *r) for g, *r in iris]; iris = [q for q in iris if q[0].area > 20]
     return dict(potong=iris, belakang=bel)
+
+
+def _muka_depan(F, d, UV):
+    o = []
+    for f in F:
+        n = sum(np.cross(f[i], f[(i + 1) % len(f)]) for i in range(len(f))); L = np.linalg.norm(n)
+        if L < 1e-6 or n @ d / L > -1e-3: continue
+        g = _pol(f @ UV)
+        if g is not None: o.append((g, n / L, f[0]))
+    return o
+
+
+def _isometri(depan, muka3, kotak, UV):
+    """isometri: mana yang di depan diperiksa di tiap daerah tumpang tindih memakai kedalaman bidang yang sebenarnya"""
+    from shapely.geometry import Point
+    from shapely import contains_xy
+    d = np.cross(UV[:, 1], UV[:, 0]); G = [q[1] for q in depan]; T = STRtree(G); bel = []
+    def dalam(i, x, y):      # titik di kertas -> kedalaman permukaan terdekat
+        z = [(p @ d + (n @ (p - UV @ np.array([x, y]) - d * (p @ d))) / (n @ d)) for g, n, p in muka3[i] if contains_xy(g, x, y)]
+        return min(z) if z else None
+    for i, (z, g, bh, tg, nm) in enumerate(depan):
+        a = g; tutup = []
+        for j in T.query(g):
+            if j == i: continue
+            for t in _poli(g.intersection(G[j])):
+                if t.area < 20: continue
+                p = t.representative_point(); zi, zj = dalam(i, p.x, p.y), dalam(j, p.x, p.y)
+                if zi is None: zi = z
+                if zj is None: zj = depan[j][0]
+                if zj < zi - .5 or abs(zj - zi) <= .5 and j < i: tutup.append(t.buffer(.05))
+        if tutup: a = a.difference(unary_union(tutup))
+        bel.append((float(z), a, bh, tg, nm))
+    if kotak is not None:
+        k = np.array([[kotak[i], kotak[2 + j], kotak[4 + l]] for i in (0, 1) for j in (0, 1) for l in (0, 1)]) @ UV; b = box(*k.min(0), *k.max(0)); bel = [(z, a.intersection(b), *r) for z, a, *r in bel]
+    return dict(potong=[], belakang=[(a, *r) for z, a, *r in sorted(bel, key=lambda q: q[0]) if a.area > 60])
 
 
 def _iris(F, d, c, UV):
@@ -136,7 +175,7 @@ def gambar(l, hasil, ke, garis_belakang="tipis", antara=None):
     s, dx, dy = ke.s, ke.dx, ke.dy; A = lambda g: affinity.affine_transform(g, [s, 0, 0, s, dx, dy])
     for g, bh, tg, nm in reversed(hasil["belakang"]):
         g = A(g).simplify(.02)
-        if g.area > .03: l.bidang(g, ISI["beton"] and (226, 229, 231) if bh in ("beton", "beton2") else ISI["bata"] if bh == "bata" else pucat(WARNA.get(bh, "#999999")), garis_belakang, TEPI if bh not in ("mediaan", "mediaae") else (150, 158, 166))
+        if g.area > .03: l.bidang(g, ISI["beton"] and (214, 218, 221) if bh in ("beton", "beton2") else ISI["bata"] if bh == "bata" else pucat(WARNA.get(bh, "#999999")), garis_belakang, TEPI if bh not in ("mediaan", "mediaae") else (110, 118, 126))
     if antara: antara()
     # beton yang terpotong digabung supaya tidak ada garis sambungan
     kel = {}
