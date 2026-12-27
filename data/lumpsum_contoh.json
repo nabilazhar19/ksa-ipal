@@ -1,0 +1,43 @@
+{
+"_": "Pekerjaan lumpsum CONTOH, ganti sesuai proyek",
+"sondir": [
+"Sondir 2 titik dan ukur muka air tanah",
+"ls",
+6000000
+],
+"mobilisasi": [
+"Mobilisasi, direksi keet, listrik dan air kerja",
+"ls",
+12000000
+],
+"k3": [
+"K3 ruang terbatas: uji gas, kipas, tali pengaman, pagar galian",
+"ls",
+7500000
+],
+"uji_bocor": [
+"Uji kebocoran semua bak 3 x 24 jam",
+"ls",
+4000000
+],
+"uji_pipa": [
+"Uji tekan dan bilas pipa",
+"ls",
+2500000
+],
+"startup": [
+"Pembibitan bakteri dan pendampingan 2 bulan",
+"ls",
+15000000
+],
+"lab": [
+"Uji laboratorium 3 kali masuk dan keluar",
+"ls",
+6000000
+],
+"asbuilt": [
+"Gambar terlaksana, buku panduan, dan pelatihan operator",
+"ls",
+5000000
+]
+}

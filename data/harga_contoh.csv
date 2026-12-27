@@ -1,0 +1,274 @@
+kode,uraian,satuan,harga,catatan
+L.01,Pekerja,OH,140000,contoh
+L.02,Tukang,OH,180000,contoh
+L.03,Kepala tukang,OH,200000,contoh
+L.04,Mandor,OH,220000,contoh
+M.beton,Beton ready mix kedap fc' 30 MPa,m3,1300000,contoh
+M.beton_lk,Beton lantai kerja fc' 10 MPa,m3,950000,contoh
+M.besi,Besi beton ulir,kg,13000,contoh
+M.kawat,Kawat bendrat,kg,24000,contoh
+M.multiplek,Multipleks 12 mm film,lembar,260000,contoh
+M.kayu,Kayu bekisting,m3,3000000,contoh
+M.paku,Paku,kg,22000,contoh
+M.minyak,Minyak bekisting,liter,30000,contoh
+M.waterstop,Waterstop PVC 200 mm,m,90000,contoh
+M.semen,Semen,kg,1800,contoh
+M.pasir,Pasir,m3,350000,contoh
+M.sirtu,Sirtu,m3,280000,contoh
+M.bata,Bata merah,buah,1000,contoh
+M.wp,Pelapis kedap semen polimer,kg,45000,contoh
+M.cat,Cat luar,kg,80000,contoh
+M.pasir_urug,Pasir urug,m3,300000,contoh
+M.siku,Siku galvanis 50.50.5,m,95000,contoh
+M.hollow,Hollow galvanis 40 x 40,m,45000,contoh
+M.pipa_railing,Pipa railing galvanis 1-1/2 inci dan cat,m,110000,contoh
+M.media,Media sarang tawon 225 m2/m3,m3,2300000,contoh
+M.settler,Tube settler PVC,m2,1800000,contoh
+M.manhole,Tutup manhole baja galvanis,m2,2500000,contoh
+M.spandek,Atap spandek dan rangka,m2,450000,contoh
+M.tangga,Tangga baja galvanis per meter tinggi,m,3500000,contoh
+M.selang,Selang dosing PE,m,20000,contoh
+M.pvc,Lembar PVC 10 mm,m2,900000,contoh
+M.kabel,Kabel dan pipa kabel per titik alat,titik,1500000,contoh
+A.pompa_beton,Pompa beton,m3,150000,contoh
+A.vibrator,Vibrator,hari,150000,contoh
+A.excavator,Excavator mini per m3 galian,m3,55000,contoh
+A.stamper,Stamper,hari,200000,contoh
+A.dewatering,Pompa pengering galian dan solar,hari,450000,contoh
+A.truk,Buang tanah,m3,90000,contoh
+A.perancah,Perancah,m2,35000,contoh
+E.boks,Boks V-notch baja 4 mm epoxy,unit,6000000,contoh
+E.pompa_eq,Pompa celup limbah,unit,4500000,contoh
+E.blower,Roots blower lengkap,unit,16000000,contoh
+E.filter_pasir,Filter pasir FRP lengkap isi,unit,11000000,contoh
+E.filter_karbon,Filter karbon FRP lengkap isi,unit,14000000,contoh
+E.pompa_filter,Pompa filter,unit,4500000,contoh
+E.dosing,Tangki dan 2 pompa dosing,unit,7500000,contoh
+E.panel,Panel kontrol luar ruang,unit,22000000,contoh
+E.diffuser,Diffuser 9 inci EPDM,unit,350000,contoh
+E.mixer,Pengaduk lambat dan rangka,unit,12000000,contoh
+E.dosing_kimia,Tangki dan pompa dosing kimia,unit,7000000,contoh
+P.Pipa|PVC AW|1/2 inci,Pipa PVC AW 1/2 inci,m,5400,contoh
+P.Pipa|PVC AW|1 inci,Pipa PVC AW 1 inci,m,9000,contoh
+P.Pipa|PVC AW|1-1/2 inci,Pipa PVC AW 1-1/2 inci,m,18000,contoh
+P.Pipa|PVC AW|2 inci,Pipa PVC AW 2 inci,m,30000,contoh
+P.Pipa|PVC AW|3 inci,Pipa PVC AW 3 inci,m,62000,contoh
+P.Pipa|PVC AW|4 inci,Pipa PVC AW 4 inci,m,100000,contoh
+P.Pipa|PVC AW|6 inci,Pipa PVC AW 6 inci,m,210000,contoh
+P.Pipa|PVC AW|8 inci,Pipa PVC AW 8 inci,m,340000,contoh
+P.Pipa|Galvanis medium|1/2 inci,Pipa Galvanis medium 1/2 inci,m,29000,contoh
+P.Pipa|Galvanis medium|1 inci,Pipa Galvanis medium 1 inci,m,48000,contoh
+P.Pipa|Galvanis medium|1-1/2 inci,Pipa Galvanis medium 1-1/2 inci,m,85000,contoh
+P.Pipa|Galvanis medium|2 inci,Pipa Galvanis medium 2 inci,m,130000,contoh
+P.Pipa|Galvanis medium|3 inci,Pipa Galvanis medium 3 inci,m,220000,contoh
+P.Pipa|Galvanis medium|4 inci,Pipa Galvanis medium 4 inci,m,330000,contoh
+P.Pipa|Galvanis medium|6 inci,Pipa Galvanis medium 6 inci,m,590000,contoh
+P.Pipa|Galvanis medium|8 inci,Pipa Galvanis medium 8 inci,m,880000,contoh
+P.Elbow 90|PVC AW|1/2 inci,Elbow 90 PVC AW 1/2 inci,buah,2400,contoh
+P.Elbow 90|PVC AW|1 inci,Elbow 90 PVC AW 1 inci,buah,4000,contoh
+P.Elbow 90|PVC AW|1-1/2 inci,Elbow 90 PVC AW 1-1/2 inci,buah,8600,contoh
+P.Elbow 90|PVC AW|2 inci,Elbow 90 PVC AW 2 inci,buah,15000,contoh
+P.Elbow 90|PVC AW|3 inci,Elbow 90 PVC AW 3 inci,buah,32000,contoh
+P.Elbow 90|PVC AW|4 inci,Elbow 90 PVC AW 4 inci,buah,56000,contoh
+P.Elbow 90|PVC AW|6 inci,Elbow 90 PVC AW 6 inci,buah,120000,contoh
+P.Elbow 90|PVC AW|8 inci,Elbow 90 PVC AW 8 inci,buah,210000,contoh
+P.Elbow 90|Galvanis medium|1/2 inci,Elbow 90 Galvanis medium 1/2 inci,buah,9600,contoh
+P.Elbow 90|Galvanis medium|1 inci,Elbow 90 Galvanis medium 1 inci,buah,16000,contoh
+P.Elbow 90|Galvanis medium|1-1/2 inci,Elbow 90 Galvanis medium 1-1/2 inci,buah,33000,contoh
+P.Elbow 90|Galvanis medium|2 inci,Elbow 90 Galvanis medium 2 inci,buah,56000,contoh
+P.Elbow 90|Galvanis medium|3 inci,Elbow 90 Galvanis medium 3 inci,buah,120000,contoh
+P.Elbow 90|Galvanis medium|4 inci,Elbow 90 Galvanis medium 4 inci,buah,190000,contoh
+P.Elbow 90|Galvanis medium|6 inci,Elbow 90 Galvanis medium 6 inci,buah,400000,contoh
+P.Elbow 90|Galvanis medium|8 inci,Elbow 90 Galvanis medium 8 inci,buah,680000,contoh
+P.Tee|PVC AW|1/2 inci,Tee PVC AW 1/2 inci,buah,3600,contoh
+P.Tee|PVC AW|1 inci,Tee PVC AW 1 inci,buah,6000,contoh
+P.Tee|PVC AW|1-1/2 inci,Tee PVC AW 1-1/2 inci,buah,13000,contoh
+P.Tee|PVC AW|2 inci,Tee PVC AW 2 inci,buah,22000,contoh
+P.Tee|PVC AW|3 inci,Tee PVC AW 3 inci,buah,48000,contoh
+P.Tee|PVC AW|4 inci,Tee PVC AW 4 inci,buah,84000,contoh
+P.Tee|PVC AW|6 inci,Tee PVC AW 6 inci,buah,180000,contoh
+P.Tee|PVC AW|8 inci,Tee PVC AW 8 inci,buah,310000,contoh
+P.Tee|Galvanis medium|1/2 inci,Tee Galvanis medium 1/2 inci,buah,13000,contoh
+P.Tee|Galvanis medium|1 inci,Tee Galvanis medium 1 inci,buah,22000,contoh
+P.Tee|Galvanis medium|1-1/2 inci,Tee Galvanis medium 1-1/2 inci,buah,46000,contoh
+P.Tee|Galvanis medium|2 inci,Tee Galvanis medium 2 inci,buah,77000,contoh
+P.Tee|Galvanis medium|3 inci,Tee Galvanis medium 3 inci,buah,160000,contoh
+P.Tee|Galvanis medium|4 inci,Tee Galvanis medium 4 inci,buah,270000,contoh
+P.Tee|Galvanis medium|6 inci,Tee Galvanis medium 6 inci,buah,550000,contoh
+P.Tee|Galvanis medium|8 inci,Tee Galvanis medium 8 inci,buah,930000,contoh
+P.Tee reducing|PVC AW|1/2 inci,Tee reducing PVC AW 1/2 inci,buah,4200,contoh
+P.Tee reducing|PVC AW|1 inci,Tee reducing PVC AW 1 inci,buah,7000,contoh
+P.Tee reducing|PVC AW|1-1/2 inci,Tee reducing PVC AW 1-1/2 inci,buah,15000,contoh
+P.Tee reducing|PVC AW|2 inci,Tee reducing PVC AW 2 inci,buah,26000,contoh
+P.Tee reducing|PVC AW|3 inci,Tee reducing PVC AW 3 inci,buah,56000,contoh
+P.Tee reducing|PVC AW|4 inci,Tee reducing PVC AW 4 inci,buah,98000,contoh
+P.Tee reducing|PVC AW|6 inci,Tee reducing PVC AW 6 inci,buah,210000,contoh
+P.Tee reducing|PVC AW|8 inci,Tee reducing PVC AW 8 inci,buah,360000,contoh
+P.Tee reducing|Galvanis medium|1/2 inci,Tee reducing Galvanis medium 1/2 inci,buah,16000,contoh
+P.Tee reducing|Galvanis medium|1 inci,Tee reducing Galvanis medium 1 inci,buah,26000,contoh
+P.Tee reducing|Galvanis medium|1-1/2 inci,Tee reducing Galvanis medium 1-1/2 inci,buah,54000,contoh
+P.Tee reducing|Galvanis medium|2 inci,Tee reducing Galvanis medium 2 inci,buah,91000,contoh
+P.Tee reducing|Galvanis medium|3 inci,Tee reducing Galvanis medium 3 inci,buah,190000,contoh
+P.Tee reducing|Galvanis medium|4 inci,Tee reducing Galvanis medium 4 inci,buah,320000,contoh
+P.Tee reducing|Galvanis medium|6 inci,Tee reducing Galvanis medium 6 inci,buah,650000,contoh
+P.Tee reducing|Galvanis medium|8 inci,Tee reducing Galvanis medium 8 inci,buah,1100000,contoh
+P.Reducer|PVC AW|1/2 inci,Reducer PVC AW 1/2 inci,buah,2400,contoh
+P.Reducer|PVC AW|1 inci,Reducer PVC AW 1 inci,buah,4000,contoh
+P.Reducer|PVC AW|1-1/2 inci,Reducer PVC AW 1-1/2 inci,buah,8600,contoh
+P.Reducer|PVC AW|2 inci,Reducer PVC AW 2 inci,buah,15000,contoh
+P.Reducer|PVC AW|3 inci,Reducer PVC AW 3 inci,buah,32000,contoh
+P.Reducer|PVC AW|4 inci,Reducer PVC AW 4 inci,buah,56000,contoh
+P.Reducer|PVC AW|6 inci,Reducer PVC AW 6 inci,buah,120000,contoh
+P.Reducer|PVC AW|8 inci,Reducer PVC AW 8 inci,buah,210000,contoh
+P.Reducer|Galvanis medium|1/2 inci,Reducer Galvanis medium 1/2 inci,buah,9600,contoh
+P.Reducer|Galvanis medium|1 inci,Reducer Galvanis medium 1 inci,buah,16000,contoh
+P.Reducer|Galvanis medium|1-1/2 inci,Reducer Galvanis medium 1-1/2 inci,buah,33000,contoh
+P.Reducer|Galvanis medium|2 inci,Reducer Galvanis medium 2 inci,buah,56000,contoh
+P.Reducer|Galvanis medium|3 inci,Reducer Galvanis medium 3 inci,buah,120000,contoh
+P.Reducer|Galvanis medium|4 inci,Reducer Galvanis medium 4 inci,buah,190000,contoh
+P.Reducer|Galvanis medium|6 inci,Reducer Galvanis medium 6 inci,buah,400000,contoh
+P.Reducer|Galvanis medium|8 inci,Reducer Galvanis medium 8 inci,buah,680000,contoh
+P.Dop|PVC AW|1/2 inci,Dop PVC AW 1/2 inci,buah,2100,contoh
+P.Dop|PVC AW|1 inci,Dop PVC AW 1 inci,buah,3500,contoh
+P.Dop|PVC AW|1-1/2 inci,Dop PVC AW 1-1/2 inci,buah,7300,contoh
+P.Dop|PVC AW|2 inci,Dop PVC AW 2 inci,buah,12000,contoh
+P.Dop|PVC AW|3 inci,Dop PVC AW 3 inci,buah,25000,contoh
+P.Dop|PVC AW|4 inci,Dop PVC AW 4 inci,buah,42000,contoh
+P.Dop|PVC AW|6 inci,Dop PVC AW 6 inci,buah,88000,contoh
+P.Dop|PVC AW|8 inci,Dop PVC AW 8 inci,buah,150000,contoh
+P.Water mur|PVC AW|1/2 inci,Water mur PVC AW 1/2 inci,buah,9000,contoh
+P.Water mur|PVC AW|1 inci,Water mur PVC AW 1 inci,buah,15000,contoh
+P.Water mur|PVC AW|1-1/2 inci,Water mur PVC AW 1-1/2 inci,buah,29000,contoh
+P.Water mur|PVC AW|2 inci,Water mur PVC AW 2 inci,buah,45000,contoh
+P.Water mur|PVC AW|3 inci,Water mur PVC AW 3 inci,buah,87000,contoh
+P.Water mur|PVC AW|4 inci,Water mur PVC AW 4 inci,buah,140000,contoh
+P.Water mur|PVC AW|6 inci,Water mur PVC AW 6 inci,buah,260000,contoh
+P.Water mur|PVC AW|8 inci,Water mur PVC AW 8 inci,buah,420000,contoh
+P.Water mur|Galvanis medium|1/2 inci,Water mur Galvanis medium 1/2 inci,buah,27000,contoh
+P.Water mur|Galvanis medium|1 inci,Water mur Galvanis medium 1 inci,buah,45000,contoh
+P.Water mur|Galvanis medium|1-1/2 inci,Water mur Galvanis medium 1-1/2 inci,buah,86000,contoh
+P.Water mur|Galvanis medium|2 inci,Water mur Galvanis medium 2 inci,buah,140000,contoh
+P.Water mur|Galvanis medium|3 inci,Water mur Galvanis medium 3 inci,buah,260000,contoh
+P.Water mur|Galvanis medium|4 inci,Water mur Galvanis medium 4 inci,buah,410000,contoh
+P.Water mur|Galvanis medium|6 inci,Water mur Galvanis medium 6 inci,buah,790000,contoh
+P.Water mur|Galvanis medium|8 inci,Water mur Galvanis medium 8 inci,buah,1300000,contoh
+P.Ball valve|PVC|1/2 inci,Ball valve PVC 1/2 inci,buah,23000,contoh
+P.Ball valve|PVC|1 inci,Ball valve PVC 1 inci,buah,38000,contoh
+P.Ball valve|PVC|1-1/2 inci,Ball valve PVC 1-1/2 inci,buah,76000,contoh
+P.Ball valve|PVC|2 inci,Ball valve PVC 2 inci,buah,120000,contoh
+P.Ball valve|PVC|3 inci,Ball valve PVC 3 inci,buah,250000,contoh
+P.Ball valve|PVC|4 inci,Ball valve PVC 4 inci,buah,400000,contoh
+P.Ball valve|PVC|6 inci,Ball valve PVC 6 inci,buah,800000,contoh
+P.Ball valve|PVC|8 inci,Ball valve PVC 8 inci,buah,1300000,contoh
+P.Ball valve|Kuningan|1/2 inci,Ball valve Kuningan 1/2 inci,buah,90000,contoh
+P.Ball valve|Kuningan|1 inci,Ball valve Kuningan 1 inci,buah,150000,contoh
+P.Ball valve|Kuningan|1-1/2 inci,Ball valve Kuningan 1-1/2 inci,buah,300000,contoh
+P.Ball valve|Kuningan|2 inci,Ball valve Kuningan 2 inci,buah,490000,contoh
+P.Ball valve|Kuningan|3 inci,Ball valve Kuningan 3 inci,buah,970000,contoh
+P.Ball valve|Kuningan|4 inci,Ball valve Kuningan 4 inci,buah,1600000,contoh
+P.Ball valve|Kuningan|6 inci,Ball valve Kuningan 6 inci,buah,3200000,contoh
+P.Ball valve|Kuningan|8 inci,Ball valve Kuningan 8 inci,buah,5100000,contoh
+P.Check valve|PVC|1/2 inci,Check valve PVC 1/2 inci,buah,54000,contoh
+P.Check valve|PVC|1 inci,Check valve PVC 1 inci,buah,90000,contoh
+P.Check valve|PVC|1-1/2 inci,Check valve PVC 1-1/2 inci,buah,170000,contoh
+P.Check valve|PVC|2 inci,Check valve PVC 2 inci,buah,270000,contoh
+P.Check valve|PVC|3 inci,Check valve PVC 3 inci,buah,520000,contoh
+P.Check valve|PVC|4 inci,Check valve PVC 4 inci,buah,830000,contoh
+P.Check valve|PVC|6 inci,Check valve PVC 6 inci,buah,1600000,contoh
+P.Check valve|PVC|8 inci,Check valve PVC 8 inci,buah,2500000,contoh
+P.Check valve|Kuningan|1/2 inci,Check valve Kuningan 1/2 inci,buah,110000,contoh
+P.Check valve|Kuningan|1 inci,Check valve Kuningan 1 inci,buah,180000,contoh
+P.Check valve|Kuningan|1-1/2 inci,Check valve Kuningan 1-1/2 inci,buah,340000,contoh
+P.Check valve|Kuningan|2 inci,Check valve Kuningan 2 inci,buah,550000,contoh
+P.Check valve|Kuningan|3 inci,Check valve Kuningan 3 inci,buah,1000000,contoh
+P.Check valve|Kuningan|4 inci,Check valve Kuningan 4 inci,buah,1700000,contoh
+P.Check valve|Kuningan|6 inci,Check valve Kuningan 6 inci,buah,3200000,contoh
+P.Check valve|Kuningan|8 inci,Check valve Kuningan 8 inci,buah,5000000,contoh
+P.Foot valve|Kuningan|1/2 inci,Foot valve Kuningan 1/2 inci,buah,90000,contoh
+P.Foot valve|Kuningan|1 inci,Foot valve Kuningan 1 inci,buah,150000,contoh
+P.Foot valve|Kuningan|1-1/2 inci,Foot valve Kuningan 1-1/2 inci,buah,290000,contoh
+P.Foot valve|Kuningan|2 inci,Foot valve Kuningan 2 inci,buah,450000,contoh
+P.Foot valve|Kuningan|3 inci,Foot valve Kuningan 3 inci,buah,870000,contoh
+P.Foot valve|Kuningan|4 inci,Foot valve Kuningan 4 inci,buah,1400000,contoh
+P.Foot valve|Kuningan|6 inci,Foot valve Kuningan 6 inci,buah,2600000,contoh
+P.Foot valve|Kuningan|8 inci,Foot valve Kuningan 8 inci,buah,4200000,contoh
+P.Meter air||1/2 inci,Meter air 1/2 inci,buah,420000,contoh
+P.Meter air||1 inci,Meter air 1 inci,buah,700000,contoh
+P.Meter air||1-1/2 inci,Meter air 1-1/2 inci,buah,1200000,contoh
+P.Meter air||2 inci,Meter air 2 inci,buah,1700000,contoh
+P.Meter air||3 inci,Meter air 3 inci,buah,2900000,contoh
+P.Meter air||4 inci,Meter air 4 inci,buah,4200000,contoh
+P.Meter air||6 inci,Meter air 6 inci,buah,7200000,contoh
+P.Meter air||8 inci,Meter air 8 inci,buah,10000000,contoh
+P.Pressure gauge||1/2 inci,Pressure gauge 1/2 inci,buah,150000,contoh
+P.Pressure gauge||1 inci,Pressure gauge 1 inci,buah,250000,contoh
+P.Pressure gauge||1-1/2 inci,Pressure gauge 1-1/2 inci,buah,250000,contoh
+P.Pressure gauge||2 inci,Pressure gauge 2 inci,buah,250000,contoh
+P.Pressure gauge||3 inci,Pressure gauge 3 inci,buah,250000,contoh
+P.Pressure gauge||4 inci,Pressure gauge 4 inci,buah,250000,contoh
+P.Pressure gauge||6 inci,Pressure gauge 6 inci,buah,250000,contoh
+P.Pressure gauge||8 inci,Pressure gauge 8 inci,buah,250000,contoh
+P.Flens|PVC|1/2 inci,Flens PVC 1/2 inci,buah,27000,contoh
+P.Flens|PVC|1 inci,Flens PVC 1 inci,buah,45000,contoh
+P.Flens|PVC|1-1/2 inci,Flens PVC 1-1/2 inci,buah,79000,contoh
+P.Flens|PVC|2 inci,Flens PVC 2 inci,buah,120000,contoh
+P.Flens|PVC|3 inci,Flens PVC 3 inci,buah,210000,contoh
+P.Flens|PVC|4 inci,Flens PVC 4 inci,buah,310000,contoh
+P.Flens|PVC|6 inci,Flens PVC 6 inci,buah,550000,contoh
+P.Flens|PVC|8 inci,Flens PVC 8 inci,buah,830000,contoh
+P.Flens|Baja galvanis|1/2 inci,Flens Baja galvanis 1/2 inci,buah,48000,contoh
+P.Flens|Baja galvanis|1 inci,Flens Baja galvanis 1 inci,buah,80000,contoh
+P.Flens|Baja galvanis|1-1/2 inci,Flens Baja galvanis 1-1/2 inci,buah,140000,contoh
+P.Flens|Baja galvanis|2 inci,Flens Baja galvanis 2 inci,buah,210000,contoh
+P.Flens|Baja galvanis|3 inci,Flens Baja galvanis 3 inci,buah,370000,contoh
+P.Flens|Baja galvanis|4 inci,Flens Baja galvanis 4 inci,buah,560000,contoh
+P.Flens|Baja galvanis|6 inci,Flens Baja galvanis 6 inci,buah,980000,contoh
+P.Flens|Baja galvanis|8 inci,Flens Baja galvanis 8 inci,buah,1500000,contoh
+P.Camlock dan tutup|Aluminium|1/2 inci,Camlock dan tutup Aluminium 1/2 inci,buah,48000,contoh
+P.Camlock dan tutup|Aluminium|1 inci,Camlock dan tutup Aluminium 1 inci,buah,80000,contoh
+P.Camlock dan tutup|Aluminium|1-1/2 inci,Camlock dan tutup Aluminium 1-1/2 inci,buah,150000,contoh
+P.Camlock dan tutup|Aluminium|2 inci,Camlock dan tutup Aluminium 2 inci,buah,230000,contoh
+P.Camlock dan tutup|Aluminium|3 inci,Camlock dan tutup Aluminium 3 inci,buah,420000,contoh
+P.Camlock dan tutup|Aluminium|4 inci,Camlock dan tutup Aluminium 4 inci,buah,640000,contoh
+P.Camlock dan tutup|Aluminium|6 inci,Camlock dan tutup Aluminium 6 inci,buah,1200000,contoh
+P.Camlock dan tutup|Aluminium|8 inci,Camlock dan tutup Aluminium 8 inci,buah,1800000,contoh
+P.Klem|Baja galvanis|1/2 inci,Klem Baja galvanis 1/2 inci,buah,7200,contoh
+P.Klem|Baja galvanis|1 inci,Klem Baja galvanis 1 inci,buah,12000,contoh
+P.Klem|Baja galvanis|1-1/2 inci,Klem Baja galvanis 1-1/2 inci,buah,17000,contoh
+P.Klem|Baja galvanis|2 inci,Klem Baja galvanis 2 inci,buah,21000,contoh
+P.Klem|Baja galvanis|3 inci,Klem Baja galvanis 3 inci,buah,29000,contoh
+P.Klem|Baja galvanis|4 inci,Klem Baja galvanis 4 inci,buah,36000,contoh
+P.Klem|Baja galvanis|6 inci,Klem Baja galvanis 6 inci,buah,50000,contoh
+P.Klem|Baja galvanis|8 inci,Klem Baja galvanis 8 inci,buah,63000,contoh
+P.Klem dengan kaki|Baja galvanis|1/2 inci,Klem dengan kaki Baja galvanis 1/2 inci,buah,21000,contoh
+P.Klem dengan kaki|Baja galvanis|1 inci,Klem dengan kaki Baja galvanis 1 inci,buah,35000,contoh
+P.Klem dengan kaki|Baja galvanis|1-1/2 inci,Klem dengan kaki Baja galvanis 1-1/2 inci,buah,45000,contoh
+P.Klem dengan kaki|Baja galvanis|2 inci,Klem dengan kaki Baja galvanis 2 inci,buah,53000,contoh
+P.Klem dengan kaki|Baja galvanis|3 inci,Klem dengan kaki Baja galvanis 3 inci,buah,68000,contoh
+P.Klem dengan kaki|Baja galvanis|4 inci,Klem dengan kaki Baja galvanis 4 inci,buah,80000,contoh
+P.Klem dengan kaki|Baja galvanis|6 inci,Klem dengan kaki Baja galvanis 6 inci,buah,100000,contoh
+P.Klem dengan kaki|Baja galvanis|8 inci,Klem dengan kaki Baja galvanis 8 inci,buah,120000,contoh
+P.Klem sadel diffuser|PVC|1/2 inci,Klem sadel diffuser PVC 1/2 inci,buah,15000,contoh
+P.Klem sadel diffuser|PVC|1 inci,Klem sadel diffuser PVC 1 inci,buah,25000,contoh
+P.Klem sadel diffuser|PVC|1-1/2 inci,Klem sadel diffuser PVC 1-1/2 inci,buah,33000,contoh
+P.Klem sadel diffuser|PVC|2 inci,Klem sadel diffuser PVC 2 inci,buah,41000,contoh
+P.Klem sadel diffuser|PVC|3 inci,Klem sadel diffuser PVC 3 inci,buah,54000,contoh
+P.Klem sadel diffuser|PVC|4 inci,Klem sadel diffuser PVC 4 inci,buah,66000,contoh
+P.Klem sadel diffuser|PVC|6 inci,Klem sadel diffuser PVC 6 inci,buah,88000,contoh
+P.Klem sadel diffuser|PVC|8 inci,Klem sadel diffuser PVC 8 inci,buah,110000,contoh
+P.Selongsong||1/2 inci,Selongsong 1/2 inci,buah,66000,contoh
+P.Selongsong||1 inci,Selongsong 1 inci,buah,110000,contoh
+P.Selongsong||1-1/2 inci,Selongsong 1-1/2 inci,buah,170000,contoh
+P.Selongsong||2 inci,Selongsong 2 inci,buah,240000,contoh
+P.Selongsong||3 inci,Selongsong 3 inci,buah,370000,contoh
+P.Selongsong||4 inci,Selongsong 4 inci,buah,510000,contoh
+P.Selongsong||6 inci,Selongsong 6 inci,buah,790000,contoh
+P.Selongsong||8 inci,Selongsong 8 inci,buah,1100000,contoh
+P.Soket transisi galvanis ke PVC||1/2 inci,Soket transisi galvanis ke PVC 1/2 inci,buah,12000,contoh
+P.Soket transisi galvanis ke PVC||1 inci,Soket transisi galvanis ke PVC 1 inci,buah,20000,contoh
+P.Soket transisi galvanis ke PVC||1-1/2 inci,Soket transisi galvanis ke PVC 1-1/2 inci,buah,34000,contoh
+P.Soket transisi galvanis ke PVC||2 inci,Soket transisi galvanis ke PVC 2 inci,buah,49000,contoh
+P.Soket transisi galvanis ke PVC||3 inci,Soket transisi galvanis ke PVC 3 inci,buah,83000,contoh
+P.Soket transisi galvanis ke PVC||4 inci,Soket transisi galvanis ke PVC 4 inci,buah,120000,contoh
+P.Soket transisi galvanis ke PVC||6 inci,Soket transisi galvanis ke PVC 6 inci,buah,210000,contoh
+P.Soket transisi galvanis ke PVC||8 inci,Soket transisi galvanis ke PVC 8 inci,buah,300000,contoh

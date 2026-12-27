@@ -1,0 +1,44 @@
+{
+ "nama": "IPAL Dapur Pabrik Makanan 25 m3 per hari",
+ "pemilik": "Pemilik Contoh", "lokasi": "Kota Contoh", "perusahaan": "Perencana Contoh",
+ "limbah": {"jenis": "industri makanan", "sumber": "cucian bahan dan peralatan masak", "proses_asal": "Cuci bahan, penggorengan, cuci alat; dua shift", "ada_minyak": true, "hasil_lab": true,
+  "mutu": {"BOD": 900, "COD": 1700, "TSS": 450, "NH3": 25, "minyak": 220, "alkalinitas": 350, "coliform": 100000, "suhu": 32, "pH": 5.2}, "racun": []},
+ "debit": {"m3_hari": 25, "pola": "2shift", "jam_umpan": 20},
+ "buangan": {"tujuan": "badan air"},
+ "baku_mutu_khusus": {"batas": {"BOD": 75, "COD": 200, "TSS": 60, "minyak": 15}, "sumber": "ANGKA CONTOH, ganti dengan peraturan sektor atau izin"},
+ "kop": {"perusahaan": "Perencana Contoh", "status": "CONTOH", "sudah_ditanya": true},
+ "struktur": {"t_dasar": 300},
+ "susunan": "bebas",
+ "asumsi": ["Mutu air limbah dan baku mutu di contoh ini angka karangan", "Persen penyisihan flotasi dari kisaran umum, wajib dibuktikan uji jar"],
+ "tambahan": {
+  "sel": [
+   {"id": "PM", "nama": "Pemisah minyak", "fungsi": "pemisah_minyak", "x0": 200, "x1": 1700, "y0": 3400, "y1": 5400, "dasar": -1500, "atas": 300, "air": -300},
+   {"id": "EQ", "nama": "Ekualisasi", "fungsi": "ekualisasi", "x0": 1900, "x1": 5400, "y0": 3400, "y1": 5400, "dasar": -2800, "atas": 300, "air": -350},
+   {"id": "NT", "nama": "Netralisasi", "fungsi": "netralisasi", "x0": 200, "x1": 1200, "y0": 200, "y1": 1200, "dasar": -500, "atas": 1500, "air": 1200},
+   {"id": "FL", "nama": "Flokulasi", "fungsi": "flokulasi", "x0": 200, "x1": 1200, "y0": 1400, "y1": 3200, "dasar": -500, "atas": 1500, "air": 1150},
+   {"id": "PK", "nama": "Pengendap kimia", "fungsi": "pengendap_kimia", "x0": 1400, "x1": 3400, "y0": 200, "y1": 3200, "dasar": -1300, "atas": 1500, "air": 1100, "sisih": {"minyak": 0.6}},
+   {"id": "AN", "nama": "Anaerob", "fungsi": "anaerob", "x0": 3600, "x1": 7600, "y0": 200, "y1": 3200, "dasar": -1300, "atas": 1500, "air": 1050, "media": {"lapis": 2, "x0": 4200}},
+   {"id": "AE", "nama": "Aerasi", "fungsi": "aerasi", "x0": 5600, "x1": 11600, "y0": 3400, "y1": 6400, "dasar": -1300, "atas": 1500, "air": 1000, "diffuser": 16},
+   {"id": "SD", "nama": "Sedimentasi", "fungsi": "sedimentasi", "x0": 7800, "x1": 10200, "y0": 200, "y1": 3200, "dasar": -1300, "atas": 1500, "air": 900},
+   {"id": "BK", "nama": "Bak kontrol", "fungsi": "penampung", "x0": 10400, "x1": 11600, "y0": 200, "y1": 3200, "dasar": -1300, "atas": 1500, "air": 700}
+  ],
+  "alat": [
+   {"kode": "P-101", "nama": "Pompa celup ekualisasi", "spek": "6 m3/jam, head 7 m", "jumlah": 2, "jalan": 1, "kw": 0.75, "jam": 20, "bq": "pompa_eq", "bentuk": [{"jenis": "silinder", "ukuran": [2400, 4400, -2800, -2400, 250], "bahan": "biru"}]},
+   {"kode": "B-101", "nama": "Root blower", "spek": "1 m3/menit, 3200 mmAq", "jumlah": 2, "jalan": 1, "kw": 1.5, "jam": 24, "bq": "blower", "bentuk": [{"jenis": "kotak", "ukuran": [12200, 13000, 4000, 4600, 100, 800], "bahan": "biru"}, {"jenis": "kotak", "ukuran": [12200, 13000, 5000, 5600, 100, 800], "bahan": "biru"}]},
+   {"kode": "D-101", "nama": "Dosing basa", "spek": "Tangki 200 liter dan pompa dosing", "kw": 0.05, "jam": 20, "bq": "dosing_kimia", "bentuk": [{"jenis": "silinder", "ukuran": [-600, 700, 0, 800, 550], "bahan": "putih"}]},
+   {"kode": "D-102", "nama": "Dosing koagulan", "spek": "Tangki 200 liter dan pompa dosing", "kw": 0.05, "jam": 20, "bq": "dosing_kimia", "bentuk": [{"jenis": "silinder", "ukuran": [-600, 1900, 0, 800, 550], "bahan": "putih"}]}
+  ],
+  "pipa": [
+   {"nama": "Air limbah masuk", "od": 114, "jalur": [[-900, 4400, -200], [500, 4400, -200]], "dari": "Dapur", "ke": "PM"},
+   {"nama": "Pemisah minyak ke ekualisasi", "od": 114, "jalur": [[1400, 4400, -900], [1400, 4400, -250], [2200, 4400, -250]], "dari": "PM", "ke": "EQ"},
+   {"nama": "Tekan ekualisasi ke netralisasi", "od": 60, "jalur": [[2400, 4400, -2350], [2400, 4400, 1800], [700, 4400, 1800], [700, 900, 1800], [700, 900, 1300]], "dari": "EQ", "ke": "NT", "alat": [{"jenis": "check", "p": [2400, 4400, 600], "kode": "CV-101"}, {"jenis": "valve", "p": [2400, 4400, 1200], "kode": "V-101"}]},
+   {"nama": "Netralisasi ke flokulasi", "od": 114, "jalur": [[700, 1000, 1170], [700, 1700, 1170]], "dari": "NT", "ke": "FL"},
+   {"nama": "Flokulasi ke pengendap", "od": 114, "jalur": [[900, 2300, 1120], [1700, 2300, 1120]], "dari": "FL", "ke": "PK"},
+   {"nama": "Pengendap ke anaerob", "od": 114, "jalur": [[3100, 700, 1080], [3900, 700, 1080], [3900, 700, -900]], "dari": "PK", "ke": "AN"},
+   {"nama": "Anaerob ke aerasi", "od": 114, "jalur": [[7200, 2900, 1030], [7200, 3800, 1030]], "dari": "AN", "ke": "AE"},
+   {"nama": "Aerasi ke sedimentasi", "od": 114, "jalur": [[9000, 3800, 960], [9000, 2800, 960]], "dari": "AE", "ke": "SD"},
+   {"nama": "Sedimentasi ke bak kontrol", "od": 114, "jalur": [[9800, 1700, 860], [10800, 1700, 860]], "dari": "SD", "ke": "BK"},
+   {"nama": "Air keluar", "od": 114, "jalur": [[11200, 1700, 660], [13000, 1700, 660]], "dari": "BK", "ke": "Badan air", "alat": [{"jenis": "valve", "p": [12300, 1700, 660], "kode": "V-401"}]},
+   {"nama": "Udara aerasi", "tag": "udara", "warna": "p_udara", "od": 60, "bahan": "galv", "jalur": [[12150, 4300, 1700], [11000, 4300, 1700], [11000, 4300, -1220], [6200, 4300, -1220]], "dari": "Blower B-101", "ke": "AE", "alat": [{"jenis": "valve", "p": [11700, 4300, 1700], "kode": "V-201"}]}
+  ]}
+}
