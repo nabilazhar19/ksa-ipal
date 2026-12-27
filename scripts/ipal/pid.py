@@ -20,6 +20,27 @@ def katup_per_jalur(M):
     return list(o.values())
 
 
+def _simbol(l, j, x, y, tegak=False, sisi=1):
+    W = WARNA_DASAR; P = (lambda a, b: (x + b, y + a)) if tegak else (lambda a, b: (x + a, y + b)); putih = (255, 255, 255)
+    if j == "valve": l.garis([P(-1.9, 1.1), P(1.9, -1.1), P(1.9, 1.1), P(-1.9, -1.1)], "sedang", W, isi=putih, tutup=True); l.lingkar(x, y, .6, "sedang", W, W)
+    elif j in ("check", "foot"): l.garis([P(-1.7, 1.1), P(1.7, 1.1), P(1.7, -1.1), P(-1.7, -1.1)], "sedang", W, isi=putih, tutup=True); l.garis([P(-1.7, -1.1), P(1.7, 1.1)], "sedang", W)
+    elif j == "gauge": l.garis([(x, y), P(0, 3 * sisi)], "tipis", W); l.lingkar(*P(0, 5 * sisi), 2.2, "sedang", W, putih); l.teks(P(0, 5 * sisi)[0], P(0, 5 * sisi)[1] - .6, "PI", "kecil", "tengah", cek=False)
+    elif j == "meter": l.lingkar(x, y, 2.6, "sedang", W, putih); l.teks(x, y - .6, "FQ", "kecil", "tengah", cek=False)
+
+
+def _legenda(P, x, y):
+    """arti simbol, kode, dan warna garis"""
+    l = P.l; T = 5.6; l.garis([(x, y - 39), (x + 190, y - 39), (x + 190, y), (x, y)], "tipis", LEMBUT, tutup=True); l.teks(x + 3, y - 4.6, "LEGENDA", "label", tebal=True); tulis = lambda i, k, s: l.teks(x + (12, 75, 140)[k], y - 11 - i * T, s, "kecil")
+    for i, (j, s) in enumerate((("valve", "V, ball valve: buka dan tutup aliran"), ("check", "CV, check valve: aliran satu arah"), ("foot", "FV, foot valve: klep di ujung pipa isap"), ("gauge", "PI, manometer: menunjukkan tekanan"), ("meter", "FQ, meter air: mencatat jumlah air"))): _simbol(l, j, x + (3 if j == "gauge" else 6), y - 10.4 - i * T, j == "gauge"); tulis(i, 0, s)
+    X = x + 69; W = WARNA_DASAR; Y = lambda i: y - 10.4 - i * T
+    l.lingkar(X, Y(0), 2.2, "sedang", W, (255, 255, 255)); l.garis([(X + 2, Y(0)), (X - 1, Y(0) + 1.7), (X - 1, Y(0) - 1.7)], "sedang", W, tutup=True)
+    l.lingkar(X, Y(1), 2.2, "sedang", W, (255, 255, 255)); l.garis([(X - 1.55, Y(1) - 1.55), (X + 1.55, Y(1) + 1.55)], "sedang", W); l.garis([(X - 1.55, Y(1) + 1.55), (X + 1.55, Y(1) - 1.55)], "sedang", W)
+    l.garis([(X - 4, Y(2) - .5), (X + 4, Y(2) - .5)], .3, WP["udara"]); [l.garis([(X + q - 1.4, Y(2) + .5), (X + q + 1.4, Y(2) + .5)], .45, W) for q in (-2.2, 2.2)]
+    l.garis([(X - 4, Y(3) - 1.6), (X + 4, Y(3) - 1.6), (X + 4, Y(3) + 1.6), (X - 4, Y(3) + 1.6)], "tipis", LEMBUT, isi=(210, 216, 221), tutup=True); l.garis([(X - 4, Y(4)), (X + 4, Y(4))], "tipis", (120, 160, 185), [1.2, .8])
+    for i, s in enumerate(("P, pompa", "B, blower: memasok udara", "DF, diffuser: gelembung udara di dasar bak", "Media sarang tawon: tempat tumbuh bakteri", "Muka air")): tulis(i, 1, s)
+    for i, (w, s) in enumerate((("limbah", "Pipa air limbah"), ("udara", "Pipa udara"), ("lumpur", "Pipa lumpur"), ("filter", "Pipa filter dan cuci balik"), ("klorin", "Pipa klorin"))): P.pipa(w, (x + 128, Y(i)), (x + 137, Y(i))); tulis(i, 2, s)
+
+
 class _P:
     def __init__(self, l, M): self.l, self.M = l, M; self.k = {q["kode"]: q for q in M.jar.katup}; self.pakai = []
     def pipa(self, tag, *pts, uk=None, panah=True, putus=None):
@@ -30,11 +51,7 @@ class _P:
     def katup(self, kode, x, y, tegak=False, sisi=1):
         """gambar simbol katup kalau katup itu memang ada di model"""
         if kode not in self.k: return False
-        q = self.k[kode]; l = self.l; j = q["jenis"]; W = WARNA_DASAR; P = (lambda a, b: (x + b, y + a)) if tegak else (lambda a, b: (x + a, y + b)); putih = (255, 255, 255)
-        if j == "valve": l.garis([P(-1.9, 1.1), P(1.9, -1.1), P(1.9, 1.1), P(-1.9, -1.1)], "sedang", W, isi=putih, tutup=True); l.lingkar(x, y, .6, "sedang", W, W)
-        elif j in ("check", "foot"): l.garis([P(-1.7, 1.1), P(1.7, 1.1), P(1.7, -1.1), P(-1.7, -1.1)], "sedang", W, isi=putih, tutup=True); l.garis([P(-1.7, -1.1), P(1.7, 1.1)], "sedang", W)
-        elif j == "gauge": l.garis([(x, y), P(0, 3 * sisi)], "tipis", W); l.lingkar(*P(0, 5 * sisi), 2.2, "sedang", W, putih); l.teks(P(0, 5 * sisi)[0], P(0, 5 * sisi)[1] - .6, "PI", "kecil", "tengah", cek=False)
-        elif j == "meter": l.lingkar(x, y, 2.6, "sedang", W, putih); l.teks(x, y - .6, "FQ", "kecil", "tengah", cek=False)
+        l = self.l; j = self.k[kode]["jenis"]; _simbol(l, j, x, y, tegak, sisi)
         d = 7.6 if j == "gauge" else 2.0 if j != "meter" else 3.4; t = "kecil"
         if tegak: l.teks(x + d * sisi, y - .6, kode, t, "kiri" if sisi > 0 else "kanan")
         else: l.teks(x, y + (d if sisi > 0 else -d - (2.4 if j == "gauge" else 1.2)), kode, t, "tengah")
@@ -129,6 +146,7 @@ def _bawaan(P, p, h, M, V):
     P.pipa("limbah", (66, b), (66, b - 38), (290, b - 38), (290, b + 10), (346, b + 10), panah=False); l.garis([(66, b), (66, b + 8)], .3, WP["limbah"])
     P.katup("V-401", 266, b - 38); P.katup("FQ-401", 290, b - 12, True, 1); l.teks(296, b - 16.4, "Meter model PDAM, water mur", "kecil"); P.pipa("limbah", (346, b + 10), (346, b - 10), (356, b - 10)); l.teks(356, b - 14, "KE BAK SIRAM" if p["buangan"]["tujuan"] == "irigasi" else "KE DRAINASE" if h["dasar_baku"].find("drainase") >= 0 else "KE BADAN AIR", "label", "kanan", True)
     l.garis([(330, b + 10), (330, b + 18), (326, b + 18), (326, b + 16)], .2, WP["limbah"]); l.teks(318, b + 20, "Lubang udara", "kecil"); l.garis([(312, b + 10), (312, b + 6)], .3, WP["limbah"]); l.teks(306, b + 3, "Kran sampel", "kecil"); l.teks(296, b + 12, "Leher naik, meter selalu penuh air", "kecil")
+    _legenda(P, 16, 190)
     # mutu
     y = l.tabel(150, 42, [("Parameter", 26, "kiri"), ("Masuk", 18, "kanan"), ("Keluar (perkiraan)", 26, "kanan"), ("Batas", 16, "kanan")], [[k, _f(h["awal"].get(k, 0), 0), _f(h["akhir"].get(k, 0)), _f(h["batas"][k], 0) if k in h["batas"] else "-"] for k in ("BOD", "COD", "TSS", "NH3") if k in h["akhir"]], "kecil", 3.6)
     k = {"valve": 0, "check": 0, "foot": 0, "gauge": 0, "meter": 0}
