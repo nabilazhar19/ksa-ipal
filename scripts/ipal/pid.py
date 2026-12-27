@@ -37,7 +37,7 @@ class _P:
         elif j == "meter": l.lingkar(x, y, 2.6, "sedang", W, putih); l.teks(x, y - .6, "FQ", "kecil", "tengah", cek=False)
         d = 7.6 if j == "gauge" else 2.0 if j != "meter" else 3.4; t = "kecil"
         if tegak: l.teks(x + d * sisi, y - .6, kode, t, "kiri" if sisi > 0 else "kanan")
-        else: l.teks(x, y + (d if sisi > 0 else -d - 1.2), kode, t, "tengah")
+        else: l.teks(x, y + (d if sisi > 0 else -d - (2.4 if j == "gauge" else 1.2)), kode, t, "tengah")
         self.pakai.append(kode); return True
     def bak(self, x, y, w, h, nama, ket="", air=.82, sekat=None, xt=None):
         l = self.l; l.garis([(x, y), (x + w, y), (x + w, y + h * air), (x, y + h * air)], 0, isi=(222, 237, 246), tutup=True); l.garis([(x, y + h * air), (x + w, y + h * air)], "tipis", (120, 160, 185), [1.2, .8]); l.garis([(x, y + h), (x, y), (x + w, y), (x + w, y + h)], .3, WARNA_DASAR)
@@ -91,18 +91,18 @@ def _bawaan(P, p, h, M, V):
     P.pipa("lumpur", (X + 18, Y + 3), (X + 18, Y + 72), (X + 26, Y + 72), uk=(X + 27, Y + 71.4, "Sedot truk tinja")); P.katup("V-104", X + 18, Y + 67, True)
     P.pipa("vent", (X + 30, Y + 40), (X + 30, Y + 56), uk=(X + 31.4, Y + 44, "Ventilasi"))
     Z = 208
-    P.pipa("limbah", (X + 80, Y + 32), (X + 80, Y + 37), (Z + 5, Y + 37), (Z + 5, Y + 28), uk=(X + 85.2, Y + 38, '6"')); P.bak(Z, Y, 84, H, "Aerasi", f"{_f(V['ae'])} m³, {_f(h['blower']['udara'], 2)} m³ udara/menit", .8, [(.86, .22, 1)])
-    l.garis([(Z + 12, Y + 12), (Z + 70, Y + 12), (Z + 70, Y + 26), (Z + 12, Y + 26)], "tipis", LEMBUT, isi=(214, 223, 230), tutup=True); l.teks(Z + 41, Y + 18, "MEDIA SARANG TAWON", "kecil", "tengah")
+    P.pipa("limbah", (X + 80, Y + 32), (X + 80, Y + 37), (Z + 5, Y + 37), (Z + 5, Y + 28), uk=(X + 85.2, Y + 38, '6"')); P.bak(Z, Y, 84, H, "Aerasi", f"{_f(V['ae'])} m³, {_f(h['blower']['udara'], 2)} m³ udara/menit", .8, [(.14, .22, 1)])
+    l.garis([(Z + 16, Y + 12), (Z + 74, Y + 12), (Z + 74, Y + 26), (Z + 16, Y + 26)], "tipis", LEMBUT, isi=(214, 223, 230), tutup=True); l.teks(Z + 45, Y + 18, "MEDIA SARANG TAWON", "kecil", "tengah")
     S = 304
     P.pipa("limbah", (Z + 80, Y + 33.5), (S + 4, Y + 33.5), uk=(Z + 85.6, Y + 34.6, '4"')); P.bak(S, Y, 44, H, "Sedimentasi", f"{_f(V['sed'])} m³, tube settler", .78)
     l.garis([(S, Y + 16), (S + 16, Y), (S + 26, Y), (S + 44, Y + 16)], .2, WARNA_DASAR); [l.garis([(S + 16 + i * 3, Y + 20), (S + 19 + i * 3, Y + 27)], "tipis", WARNA_DASAR) for i in range(8)]
     # airlift
-    P.pipa("lumpur", (S + 20, Y + 3), (S + 20, Y + 41), (Z + 64, Y + 41), (Z + 64, Y + 37)); P.katup("V-106", Z + 78, Y + 41); l.teks(S + 21.4, Y + 9, "Airlift 2\"", "kecil", w=WP["lumpur"])
+    P.pipa("lumpur", (S + 20, Y + 3), (S + 20, Y + 41), (Z + 8.8, Y + 41), (Z + 8.8, Y + 37)); P.katup("V-106", Z + 78, Y + 41); l.teks(S + 21.4, Y + 9, "Airlift 2\"", "kecil", w=WP["lumpur"])
     # udara
     B = 178; katA = [k for k in ("V-203", "V-204", "V-206", "V-207") if ada(k)]
     P.alat(330, B - 22, "blower", "B-101A"); P.alat(346, B - 22, "blower", "B-101B"); l.teks(338, B - 33.4, f"{_f(h['blower']['udara'], 2)} m³/menit, {h['blower']['tekanan']:.0f} mmAq, {_f(h['blower']['kw'])} kW", "kecil", "tengah")
     for xx, c, v in ((330, "CV-102", "V-201"), (346, "CV-103", "V-202")): P.pipa("udara", (xx, B - 18.8), (xx, B), panah=False); P.katup(c, xx, B - 13.5, True); P.katup(v, xx, B - 7, True)
-    P.pipa("udara", (346, B), (Z + 24, B), panah=False); P.katup("PI-101", 312, B, False, 1)
+    P.pipa("udara", (346, B), (Z + 24, B), panah=False); P.katup("PI-101", 312, B, False, -1); l.teks(312, B - 12.8, "Tekanan udara", "kecil", "tengah")
     for i, k in enumerate(katA): xx = Z + 24 + i * 24; P.pipa("udara", (xx, B), (xx, Y + 4), panah=False); P.katup(k, xx, B + 12, True); l.garis([(xx - 9, Y + 4), (xx + 9, Y + 4)], .3, WP["udara"]); [l.garis([(xx + q - 1.4, Y + 5), (xx + q + 1.4, Y + 5)], .45, WARNA_DASAR) for q in (-7, -2.4, 2.4, 7)]
     l.teks(Z + 41, Y + 7, f"DF-101, {h['diffuser']} buah", "kecil", "tengah"); P.pipa("udara", (300, B), (300, B + 6), (S + 24, B + 6), (S + 24, Y + 5), (S + 20.6, Y + 5)); P.katup("V-205", S + 24, B + 12, True)
     # ---- baris bawah: penampung, filter, klorin
