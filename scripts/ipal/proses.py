@@ -117,12 +117,12 @@ def hitung(p):
     w = D["W"] / 1000; gt, sed, ps, an, ae = (D[q] / 1000 for q in ("gt", "sed", "ps", "an", "ae"))
     lh = p["lahan"]; Lx = gt + sed + ps + an + (S + 4 * T) / 1000; Ly = 2 * w + 3 * T / 1000
     if lh["panjang"] and lh["lebar"]:
-        b("Lahan", "Ukuran luar dengan dudukan alat", f"{Lx + 1.1:.2f} x {Ly + .9:.2f}", "m", "Bak, dudukan blower di timur, dudukan filter di selatan", f"{lh['panjang']} x {lh['lebar']}", max(lh["panjang"], lh["lebar"]) >= Lx + 1.1 and min(lh["panjang"], lh["lebar"]) >= Ly + .9)
+        b("Lahan", "Ukuran luar dengan dudukan alat", f"{Lx + 1.1:.2f} x {Ly + .9:.2f}", "m", "Bak, dudukan blower, dan dudukan filter", f"{lh['panjang']} x {lh['lebar']}", max(lh["panjang"], lh["lebar"]) >= Lx + 1.1 and min(lh["panjang"], lh["lebar"]) >= Ly + .9)
     else: b("Lahan", "Ukuran luar dengan dudukan alat", f"{Lx + 1.1:.2f} x {Ly + .9:.2f}", "m", "Belum termasuk jalur orang 1 m di sekeliling")
 
     # ---- tiap bak
     k = "Pemisah lemak dan ekualisasi"
-    vgt = gt * w * (E["air_gt"] - E["z_gt"]) / 1000 - 2 * .15 * gt * .75
+    vgt = gt * w * (E["air_gt"] - E["z_gt"]) / 1000 - (U.get("sekat_lemak") or 2) * .15 * gt * .75
     b(k, "Pemisah lemak, waktu tinggal di debit puncak", vgt / puncak * 60, "menit", f"{vgt:.2f} m3 dibagi {puncak:.2f} m3/jam", ">= 30", vgt / puncak * 60 >= 30)
     veq = sed * w * (E["air_eq"] - E["z_eq"] - 400) / 1000
     b(k, "Ekualisasi, tampungan yang dibutuhkan", butuh_eq, "m3", "Neraca masuk dan keluar per jam, hari kedua")
@@ -233,7 +233,7 @@ def hitung(p):
     b(k, "Energi", kwh, "kWh/hari", "Beban motor 75%")
     return dict(baris=B, D=D, E=E, Q=Q, qf=qf, qfil=qfil, puncak=puncak, urut=urut, awal=awal, akhir=akhir, batas=batas, dasar_baku=dasar_baku, bod_maks=bm,
                 pasir=pakai_p, karbon=pakai_k, filter=fl, blower=bl, pompa_eq=peq, pompa_filter=pf, diffuser=nd, vnotch=ve, beban=beban, daya=daya, kwh=kwh,
-                media=(ma, me), vol=dict(gt=vgt, eq=veq, ps=vps, an=van, ae=vae, sed=vs, pn=vpn), luar=(Lx, Ly), kerucut=isian)
+                media=(ma, me), vol=dict(gt=vgt, eq=veq, ps=vps, an=van, ae=vae, sed=vs, pn=vpn), luar=(Lx, Ly), kerucut=isian, sekat_lemak=U.get("sekat_lemak") or 2)
 
 
 def _vnotch(q):

@@ -46,6 +46,13 @@ Tangki pabrikan mendapat pelat dudukan, angkur, dan bila perlu pelat tutup, dica
 - `alat` di pipa: `valve check union meter gauge foot dop flens camlock`. Titiknya harus di garis pipa. Semua katup diberi kode, dan tidak boleh sama.
 - `dari` dan `ke` memakai `id` bak supaya P&ID tergambar benar.
 
+## Konteks tapak di SketchUp
+Isi `konteks` di `proyek.json` supaya bangunan sekitar, titik sumber limbah, dan jalur pipanya ikut tergambar. Titik nol sama dengan IPAL, ukuran mm. Isinya hanya gambar dan tidak masuk hitungan atau RAB.
+- `lahan`: daftar poligon tanpa lubang (tempat IPAL dikosongkan, jadi pecah di sekitarnya). `bingkai`: [[x0, x1, y0, y1]] garis merah di sekeliling IPAL.
+- `massa`: `{"nama", "titik": [[x, y], ...], "tinggi", "utama": true, "info"}`. `utama` tembus pandang. Tulis di `info` kalau tingginya asumsi.
+- `hijau`: `{"titik"}`. `bak`: `{"nama", "pusat": [x, y], "dalam", "kedalaman", "tebal", "tiang"}` (`tiang`: tinggi tiang penanda merah, boleh kosong).
+- `pipa`: `{"nama", "od", "jalur", "warna": "sorot_a" atau "sorot_b", "sorot": [jalur penanda], "lebar"}`. `tulisan`: `{"teks", "p", "tinggi", "bahan"}`, rebah menghadap atas, terbaca dari selatan.
+
 ## Cara menyusun
 1. Urutkan unit, hitung volume dari debit x waktu tinggal.
 2. Tulis muka air tiap bak dari hilir ke hulu, beda 5 cm atau lebih.

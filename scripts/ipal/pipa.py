@@ -246,6 +246,7 @@ class Jaringan:
                 t = m + g0
                 if not any(a + 28 < t < b - 28 for a, b in ps): continue
                 p = tambah(s["a"], kali(s["u"], t))
+                if p[2] < -150 and not self.m.di_tapak(p[0], p[1]): continue      # pipa tertanam di luar bak tidak butuh klem
                 if self._isi(p) or any(h[0] < p[0] < h[1] and h[2] < p[1] < h[3] for h in self.hindar): continue
                 for d in dr:
                     lim = 900 if d[2] == -1 else 340; g = math.ceil(od / 2)

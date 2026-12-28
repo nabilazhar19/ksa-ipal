@@ -95,11 +95,11 @@ class Kerja:
     timpa = False
     def model(self):
         from ipal import ekspor
-        f = ekspor.model(self.M, self.S, self.P.path("_kerja", "model.json"), self.P.judul, self.p["revisi"], self.P.kunci); self.lapor(self.M.jar.log)
+        f = ekspor.model(self.M, self.S, self.P.path("_kerja", "model.json"), self.P.judul, self.p["revisi"], self.P.kunci, tapak=self.p.get("konteks")); self.lapor(self.M.jar.log)
         return [f, self.png_iso(), self.png_iso("Pratinjau 3D isi bak", buang=("tanah", "air", "label", "lk", "tutup", "akses", "kanopi"))]
     def rab(self):
         from ipal import rab
-        T, contoh, L, r = self.total(); f = rab.tulis_xlsx(L, self.P.nama_file("RAB dan BQ", ".xlsx")); self.lapor(r["peringatan"]); print(f"  total {T:,.0f}".replace(",", ".") + (" (HARGA CONTOH, belum boleh dipakai menawar)" if contoh else "")); return [f]
+        T, contoh, L, r = self.total(); f = rab.tulis_xlsx(L, self.P.nama_file("RAB dan BQ", ".xlsx"), (f"Revisi {self.p['revisi']:02d}", self.info()["tanggal"])); self.lapor(r["peringatan"]); print(f"  total {T:,.0f}".replace(",", ".") + (" (HARGA CONTOH, belum boleh dipakai menawar)" if contoh else "")); return [f]
     def struktur(self):
         from ipal import ekspor
         self.lapor([f"{b['uraian']}: {b['nilai']} {b['satuan']}, batas {b['batas']}" for b in self.S["baris"] if b["status"] == "PERIKSA"]); return [ekspor.laporan_struktur(self.p, self.M, self.S, self.P.judul, self.P.nama_file("Laporan struktur", ".pdf"))]
@@ -109,6 +109,7 @@ class Kerja:
     def gambar(self, hanya=None):
         from ipal import kanvas
         if not self.p["kop"]["sudah_ditanya"]: raise SystemExit("KOP belum ditanyakan ke user. Tanya enam hal di references/gambar-kerja.md, isi bagian kop, lalu kop.sudah_ditanya = true.")
+        if self.p["letak"]["putar"]: raise SystemExit("Gambar kerja belum mendukung susunan yang diputar (letak.putar = 180). Hasil gerbang 2 sampai 4 tetap bisa dibuat.")
         L, log = self.set_gambar().buat(hanya); self.lapor(log); self.lembar = L
         if hanya: return [kanvas.tulis_pdf(L, self.P.path("_kerja", "gambar-sebagian.pdf"), self.P.judul)]
         return [kanvas.tulis_pdf(L, self.P.nama_file("Gambar kerja", ".pdf"), self.P.judul), kanvas.tulis_json(L, self.P.path("_kerja", "gambar.json"))]

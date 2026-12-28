@@ -1,6 +1,6 @@
 """Model data ke JSON untuk SketchUp, tulangan ke batang 3D, dan laporan struktur."""
 import json
-from . import VERSI
+from . import VERSI, konteks
 from .tata import TAG, WARNA, TEMBUS
 from .geo import tabung, jarak
 from . import tangki
@@ -17,7 +17,7 @@ def _besi(d, S):
         d["pasang"].append(dict(definisi=ada[k], o=[round(float(v), 1) for v in o], x=[1, 0, 0], z=[0, 0, 1], bahan=W.get(b["d"], "besix"), grup="Tulangan " + b["elemen"].lower(), tag="besi", kode=b.get("kode", "")))
 
 
-def model(M, S, file, judul, revisi, kunci="", besi=True):
+def model(M, S, file, judul, revisi, kunci="", besi=True, tapak=None):
     """satu file yang cukup untuk membangun model: SketchUp hanya menggambar, semua keputusan ada di data"""
     d = dict(format=1, skill=VERSI, judul=judul, revisi=revisi, tag=TAG, warna=WARNA, tembus=TEMBUS, luar=[round(v, 1) for v in M.luar],
              tinggi=[min(s["dasar"] - s["td"] for s in M.sel), max(s["atas"] for s in M.sel)],
@@ -25,6 +25,7 @@ def model(M, S, file, judul, revisi, kunci="", besi=True):
              definisi={n: dict(bagian=[[bh, [_r(f) for f in mk]] for bh, mk in q["bagian"]], info={k: str(v) for k, v in (q.get("info") or {}).items()}) for n, q in M.definisi.items()},
              pasang=[dict(q) for q in M.pasang], label=[dict(teks=q["teks"], p=[round(float(c), 1) for c in q["p"]]) for q in M.label], adegan=adegan(M))
     if besi and S: _besi(d, S)
+    konteks.pasang(d, tapak)
     d["kunci"] = kunci
     with open(file, "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
     return file
@@ -41,7 +42,7 @@ def adegan(M):
         for sb, c in (("y", (s["y0"] + s["y1"]) / 2), ("x", (s["x0"] + s["x1"]) / 2)):
             k = (sb, round(c / 400))
             if k in pakai: continue
-            pakai.add(k); A.append(dict(nama=f"{n:02d} Potongan {'memanjang' if sb == 'y' else 'melintang'} {s['nama'].lower()}", arah=[0, 1, 0] if sb == "y" else [1, 0, 0], paralel=True, potong=[sb, round(c, 1)], tanpa=["besi", "label"])); n += 1
+            pakai.add(k); A.append(dict(nama=f"{n:02d} Potongan {'memanjang' if sb == 'y' else 'melintang'} {s['nama'].lower()}", arah=[0, 1, 0] if sb == "y" else [1, 0, 0], paralel=True, potong=[sb, round(c, 1)], tanpa=["besi", "label", "air"])); n += 1
     A.append(dict(nama=f"{n:02d} Struktur dan tulangan", arah=[.55, .72, -.62], hanya=["besi", "dasar", "lk"])); return A
 
 

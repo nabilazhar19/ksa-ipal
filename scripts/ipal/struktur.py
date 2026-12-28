@@ -229,8 +229,9 @@ def _tulangan(M, dis, pel, st, lepas=()):
             for x in _pos(x0 + 60, x1 - 60, 200): bar("Dudukan alat", 10, 200, [[x, y0 + 50, zm - 5], [x, y1 - 50, zm - 5]])
             for y in _pos(y0 + 60, y1 - 60, 200): bar("Dudukan alat", 10, 200, [[x0 + 50, y, zm + 5], [x1 - 50, y, zm + 5]])
         elif kl == "talang":
-            for y in _pos(y0 + 60, y1 - 60, 150): bar("Talang", 8, 150, [[x0 - 150, y, z0 + 40], [x0 + 230, y, z0 + 40], [x0 + 230, y, z0 + 185]])
-            for x, z in ((x0 + 40, z0 + 30), (x0 + 215, z0 + 150)): bar("Talang", 8, 150, [[x, y0 - 120, z], [x, y1 + 120, z]])
+            tx = (lambda v: x1 - v) if M.__dict__.get("diputar") else (lambda v: x0 + v)      # talang menempel di dinding sisi keluar
+            for y in _pos(y0 + 60, y1 - 60, 150): bar("Talang", 8, 150, [[tx(-150), y, z0 + 40], [tx(230), y, z0 + 40], [tx(230), y, z0 + 185]])
+            for x, z in ((tx(40), z0 + 30), (tx(215), z0 + 150)): bar("Talang", 8, 150, [[x, y0 - 120, z], [x, y1 + 120, z]])
     return dict(batang=out, waterstop=round(ws, 2))
 
 

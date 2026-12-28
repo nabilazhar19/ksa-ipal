@@ -18,7 +18,8 @@ Tulis hanya bagian yang berbeda dari bawaan. Ukuran bak dan pipa dalam mm, eleva
 | `tanah` | `ada_sondir`, `berat`, `phi`, `muka_air_tanah` (m), `izin_kpa`, `beban_permukaan` |
 | `listrik` | `fasa`, `daya_tersedia_kw` |
 | `sistem` | `filter_pasir` dan `filter_karbon`: `"auto"`, `true`, `false`; `klorin`; `unit_depan`; `blower_jalan`, `blower_cadangan` |
-| `ukuran` | Memaksa ukuran susunan bawaan: `lebar`, `gt`, `sed`, `presed`, `anaerob`, `aerob` (mm), `debit_umpan` (m³/jam) |
+| `ukuran` | Memaksa ukuran susunan bawaan: `lebar`, `gt`, `sed`, `presed`, `anaerob`, `aerob` (mm), `debit_umpan` (m³/jam), `sekat_lemak` (1 atau 2) |
+| `letak` | Arah susunan bawaan: `putar` (0 atau 180 derajat; 180 belum didukung gambar kerja), `tangga` (`belakang` atau `depan`, yaitu sisi filter), `masuk` (`belakang`, `samping`, atau `tidak ada` kalau semua air datang lewat pipa tekan), `keluar_x` (mm, ujung pipa keluar). Koordinat di `tambahan` selalu ditulis sebelum diputar |
 | `struktur` | `fc`, `fy`, `t_dinding`, `t_sekat`, `t_dasar`, `t_tutup` |
 | `susunan`, `tambahan` | Lihat `bentuk-bebas.md` |
 | `tangki` | Pelat dudukan dan angkur tangki FRP atau baja, lihat `bentuk-bebas.md` |
