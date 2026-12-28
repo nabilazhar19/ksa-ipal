@@ -51,6 +51,8 @@ BOD/COD di atas 0,5 mudah diurai, 0,3 sampai 0,5 bisa dengan waktu lebih lama, d
 - **Kimia, farmasi, cat, pelarut:** libatkan ahli proses dan uji pilot. Skill ini cukup sampai outline.
 
 ## 5. Masukkan ke desain
+`ipal pilih` sudah menyusun pemisah minyak, netralisasi, koagulasi, UASB, nutrisi, dan Fenton dari angka `limbah.mutu` dan `racun`. Pakai itu sebagai titik awal, lalu cocokkan dengan uji jar atau uji pilot. Logam, sianida, dan sektor yang belum dikenalnya disusun tangan.
+
 Satu atau dua unit di depan domestik: pakai `sistem.unit_depan`. Kalau unit kimia butuh debit rata, letaknya harus sesudah ekualisasi, jadi pakai susunan bebas (`bentuk-bebas.md`). Contoh lengkap: `contoh/makanan/proyek.json`.
 
 Pastikan ada tempat simpan bahan kimia dengan tanggul, jarak asam dan basa, pancuran darurat, wadah lumpur, dan titik ambil contoh. Tulis risiko ini di `asumsi` atau `tanya_terbuka` kalau belum jelas.

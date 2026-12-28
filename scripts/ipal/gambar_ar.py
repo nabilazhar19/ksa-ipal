@@ -6,6 +6,8 @@ from shapely.ops import unary_union
 from shapely import affinity
 from . import pandang as V
 from .gambar_det import Detail
+from .gambar_tk import nama_dinding
+from .tangki import beton
 from .kanvas import WARNA_DASAR, LEMBUT, ISI, PUTIH, TINGGI, PIPA, HURUF, besar, bungkus, lebar_teks, peil, pucat
 
 _n = lambda v, k=1: f"{v:,.{k}f}".replace(",", "x").replace(".", ",").replace("x", ".")
@@ -39,11 +41,11 @@ class Arsitektur(Detail):
         l.tabel(236, Y(20.5), [("NOMOR", 18, "tengah"), ("JUDUL", 82, "kiri"), ("SKALA", 28, "tengah")], T, t); l.garis_bebas = True
 
     def catatan(self, l):
-        l.skala = "-"; p, h, S, M = self.p, self.h, self.S, self.M; st, tn = p["struktur"], p["tanah"]; R = {q["id"]: q["kode"] for q in self.ruang}; Z = lambda *k: ", ".join(R[i] for i in k if i in R); bawaan = p["susunan"] == "bawaan"; sumber = p["limbah"]["jenis"]
+        l.skala = "-"; p, h, S, M = self.p, self.h, self.S, self.M; st, tn = p["struktur"], p["tanah"]; R = {q["id"]: q["kode"] for q in self.ruang}; Z = lambda *k: ", ".join(R[i] for i in k if i in R); bawaan = p["susunan"] == "bawaan"; sumber = p["limbah"]["jenis"]; adb = any(beton(s) for s in M.sel)
         G = [[("UMUM", ["GAMBAR INI DIBACA BERSAMA HITUNGAN PROSES, HITUNGAN STRUKTUR, DAN RAB.", "PAKAI ANGKA UKURAN, JANGAN MENGUKUR GAMBAR.", "±0.000 ADALAH MUKA TANAH DI LOKASI IPAL.", "KALAU ADA BEDA ANTARA GAMBAR DAN KEADAAN LAPANGAN, PEKERJAAN DI BAGIAN ITU BERHENTI DULU SAMPAI ADA KEPUTUSAN PERENCANA.", "LETAK PIPA MASUK, PIPA KELUAR, DAN SUMBER LISTRIK DIPASTIKAN DARI DATA TAPAK.", "HITUNGAN PROSES DAN STRUKTUR DIPERIKSA DAN DITANDATANGANI AHLINYA SEBELUM DIBANGUN.", "MUTU AIR KELUAR ADALAH PERKIRAAN, DIPASTIKAN DENGAN UJI LABORATORIUM 4 SAMPAI 8 MINGGU SETELAH BAKTERI DITANAM."] + (["AIR PROSES PABRIK DAN AIR HUJAN TIDAK BOLEH MASUK."] if sumber == "domestik" else [])),
-              ("TANAH DAN GALIAN", ([] if tn["ada_sondir"] else ["DATA TANAH MASIH ASUMSI: AIR TANAH SETINGGI PERMUKAAN. SONDIR ATAU BOR WAJIB SEBELUM PELAT DICOR."]) + ([f"TEKANAN KE TANAH SAAT SEMUA BAK PENUH {_n(S['tekanan'], 0)} kPa."] if S and isinstance(S.get("tekanan"), (int, float)) else []) + ["DEWATERING JALAN TERUS SAMPAI SEMUA BAK MENYATU DAN DINDING SELESAI. BAK KOSONG SENDIRIAN BISA TERANGKAT AIR TANAH.", "TURAP ATAU LERENG GALIAN DITENTUKAN SETELAH ADA HASIL SONDIR.", "URUGAN KEMBALI SIRTU DIPADATKAN TIAP 20 cm."]),
-              ("BETON DAN BESI", [f"BETON fc' {st['fc']:g} MPa KEDAP AIR, FAKTOR AIR SEMEN MAKSIMAL 0,45.", f"BESI ULIR BjTS {st['fy']:g}. SELIMUT 50 mm, PELAT TUTUP DAN PELAT INJAK 40 mm.", "LANTAI KERJA 5 cm DI BAWAH SEMUA PELAT DASAR.", "WATERSTOP PVC 20 cm DI SEMUA SAMBUNGAN COR. DINDING DICOR SEKALI SETINGGI DINDING.", "SELONGSONG PIPA DIPASANG SEBELUM COR. BETON JADI TIDAK BOLEH DIBOBOK.", "BETON DIRAWAT BASAH MINIMAL 7 HARI.", "TAHU BETON SEMUTU BETON BAK, LUBANG PENGIKAT BEKISTING DITUTUP KEDAP."])],
-             [("KEDAP AIR DAN PELINDUNG", ["SEMUA MUKA DALAM BAK DILAPIS COATING SEMEN KEDAP AIR 2 LAPIS SAMPAI BIBIR."] + ([f"{Z('GT', 'PS', 'AN')} DITAMBAH EPOXY TAHAN AIR LIMBAH DARI 20 cm DI BAWAH MUKA AIR SAMPAI ATAS.", "TALANG 7 cm WAJIB DILAPIS KEDAP PENUH."] if bawaan else []) + ["SETELAH BETON 28 HARI DAN SEBELUM DILAPIS, BAK DIISI AIR PENUH 3 X 24 JAM. TURUN MAKSIMAL 0,1% ISI PER HARI, DI LUAR PENGUAPAN.", "UJI AIR DILAKUKAN SEBELUM URUGAN KEMBALI, SATU PER SATU LALU SEMUA BAK."])]
+              ("TANAH DAN GALIAN", ([] if tn["ada_sondir"] else ["DATA TANAH MASIH ASUMSI: AIR TANAH SETINGGI PERMUKAAN. SONDIR ATAU BOR WAJIB SEBELUM PELAT DICOR."]) + ([f"TEKANAN KE TANAH SAAT SEMUA BAK PENUH {_n(S['tekanan'], 0)} kPa."] if S and isinstance(S.get("tekanan"), (int, float)) else []) + ["DEWATERING JALAN TERUS SAMPAI SEMUA BAK MENYATU DAN DINDING SELESAI. BAK KOSONG SENDIRIAN BISA TERANGKAT AIR TANAH." if adb else "POMPA AIR GALIAN JALAN TERUS SAMPAI TANGKI TERPASANG, TERISI, DAN DIURUG. TANGKI KOSONG BISA TERANGKAT AIR TANAH.", "TURAP ATAU LERENG GALIAN DITENTUKAN SETELAH ADA HASIL SONDIR.", "URUGAN KEMBALI SIRTU DIPADATKAN TIAP 20 cm." if adb else "URUGAN PASIR TANPA BATU TAJAM, DIPADATKAN TIAP 30 cm."]),
+              ("BETON DAN BESI", [f"BETON fc' {st['fc']:g} MPa KEDAP AIR, FAKTOR AIR SEMEN MAKSIMAL 0,45.", f"BESI ULIR BjTS {st['fy']:g}. SELIMUT 50 mm, PELAT TUTUP DAN PELAT INJAK 40 mm.", "LANTAI KERJA 5 cm DI BAWAH SEMUA PELAT DASAR.", *(["WATERSTOP PVC 20 cm DI SEMUA SAMBUNGAN COR. DINDING DICOR SEKALI SETINGGI DINDING.", "SELONGSONG PIPA DIPASANG SEBELUM COR. BETON JADI TIDAK BOLEH DIBOBOK."] if adb else []), "BETON DIRAWAT BASAH MINIMAL 7 HARI.", "TAHU BETON SEMUTU BETON BAK, LUBANG PENGIKAT BEKISTING DITUTUP KEDAP." if adb else "TAHU BETON SEMUTU BETON PELAT."])],
+             ([("TANGKI PABRIKAN", ["UKURAN, NOSEL, DAN SYARAT PESANAN ADA DI LEMBAR PESANAN TANGKI.", "PABRIK MENYERAHKAN HITUNGAN KEKUATAN, GAMBAR, DAN HASIL UJI BAHAN SEBELUM TANGKI DIBUAT.", "TANGKI DIISI AIR PENUH 24 JAM DI PABRIK DAN SEKALI LAGI SETELAH TERPASANG, SEBELUM DIURUG.", "TANGKI TIDAK BOLEH DIKURAS SAAT AIR TANAH TINGGI DAN TIDAK BOLEH DILEWATI KENDARAAN."])] if M.tangki else []) + ([("KEDAP AIR DAN PELINDUNG", ["SEMUA MUKA DALAM BAK DILAPIS COATING SEMEN KEDAP AIR 2 LAPIS SAMPAI BIBIR."] + ([f"{Z('GT', 'PS', 'AN')} DITAMBAH EPOXY TAHAN AIR LIMBAH DARI 20 cm DI BAWAH MUKA AIR SAMPAI ATAS.", "TALANG 7 cm WAJIB DILAPIS KEDAP PENUH."] if bawaan else []) + ["SETELAH BETON 28 HARI DAN SEBELUM DILAPIS, BAK DIISI AIR PENUH 3 X 24 JAM. TURUN MAKSIMAL 0,1% ISI PER HARI, DI LUAR PENGUAPAN.", "UJI AIR DILAKUKAN SEBELUM URUGAN KEMBALI, SATU PER SATU LALU SEMUA BAK."])] if adb else [])
              + ([("PASANGAN DAN ADUKAN", [f"SEKAT {Z('GT')} BATA MERAH ADUKAN 1:3, PLESTER KEDAP DUA SISI. TEBAL JADI SEKAT 15 cm.", f"KERUCUT {Z('SD')} ROLAG BATA 11 cm DI ATAS SIRTU-SEMEN PADAT, PLESTER KEDAP DAN ACI LICIN.", f"ADUKAN SUDUT 20X20 cm KELILING LANTAI {Z('PS', 'AN', 'AE')}."])] if bawaan else [])
              + [("BAJA", ["TANGGA, KANOPI, RANGKA MEDIA, KLEM, DAN ANGKUR GALVANIS CELUP PANAS.", "BEKAS LAS DAN POTONGAN DICAT ZINC RICH 2 LAPIS.", "RAILING 1,10 m DI SEMUA TEPI YANG BISA DIINJAK, CAT KUNING."]), ("PIPA", ["PIPA CAIR PVC KELAS AW. PIPA UDARA DI ATAS AIR GALVANIS MEDIUM.", "PIPA TEKAN DIUJI 4 bar SELAMA 1 JAM, PIPA UDARA 0,6 bar DENGAN AIR SABUN.", "PIPA PVC YANG KENA MATAHARI DICAT SESUAI WARNA ISI PIPA."])] + ([("ASUMSI YANG DIPAKAI", [str(q) for q in p["asumsi"]])] if p.get("asumsi") else [])]
         for i, kol in enumerate(G):
@@ -157,7 +159,7 @@ class Arsitektur(Detail):
 
     def denah(self, l, z, judul, bahan=("beton",)):
         M = self.M; kw = dict(buang=("akses", "kanopi")) if z is not None else dict(buang=("kanopi",)); r = self.lihat("denah", z, **kw); b = self.batas(r); X0, X1, Y0, Y1 = M.luar; r, b = self.pangkas(r)
-        ke, n = V.pas((min(b[0], X0), b[1], max(b[2], X1), b[3]), (54, Y(224), 281, Y(80)), 50); l.skala = f"1 : {n}"; air = [g for g, _ in V.irisan(M, "denah", z, "air")] if z is not None else []; V.gambar(l, r, ke, air=air); yb = self.ukur_denah(l, ke, b, naik=18 if any(q[1] == 0 for q in self.pot) else 8); xr = max(ke(b[2], 0)[0] + 13, ke(X1, 0)[0] + 18); xr = min(xr, 290)
+        ke, n = V.pas((min(b[0], X0), b[1], max(b[2], X1), b[3]), (54, Y(224), 281, Y(80)), self.nmin); l.skala = f"1 : {n}"; air = [g for g, _ in V.irisan(M, "denah", z, "air")] if z is not None else []; V.gambar(l, r, ke, air=air); yb = self.ukur_denah(l, ke, b, naik=18 if any(q[1] == 0 for q in self.pot) else 8); xr = max(ke(b[2], 0)[0] + 13, ke(X1, 0)[0] + 18); xr = min(xr, 290)
         for k in [q for q in M.benda if q["tag"] == "kanopi"]: P = self.titik(k); l.kotak_isi(*ke(P[:, 0].min(), P[:, 1].min()), *ke(P[:, 0].max(), P[:, 1].max()), "sedang", None, putus=[1.6, .9]) if z is None else None
         for s in self.ruang:
             tertutup = z is None and s["id"] == "PS"
@@ -183,9 +185,9 @@ class Arsitektur(Detail):
             if P: x, y = ke(*max(P, key=lambda v: v[0] + v[1])[:2]); q.append(((x - .5, y - .5, x + .5, y + .5), f"{len(P)} DIFFUSER 9 INCI", False))
         self.taruh_tag(l, sorted(q, key=lambda k: not k[2]), (50, yb + 2, 292, ke(0, b[3])[1] + 1)); self.tanda_potong(l, ke, b, yb, xr)
         j = next((k for k in M.jar.net if k["ke"] in ("Drainase", "Badan air", "Sungai", "Luar")), None)
-        if j: a = j["jalur"][-1][-1]; x, y = ke(a[0], a[1]); y = min(max(y, yb + 3.5), Y(80)); l.teks(x - 2.6, y - .6, "KE " + ("DRAINASE" if j["ke"] == "Luar" else j["ke"].upper()), 1.6, "kanan", latar=True)
+        if j: a = j["jalur"][-1][-1]; x, y = ke(a[0], a[1]); di = X0 < a[0] < X1; y = min(max(y, yb + 3.5), Y(80)) if not di else y; l.teks(x + (0 if di else -2.6), y + (3.6 if di and a[1] > Y1 else -4.6 if di else -.6), "KE " + ("DRAINASE" if j["ke"] == "Luar" else j["ke"].upper()), 1.6, "tengah" if di else "kanan", latar=True)
         l.utara(345, Y(24)); y = Y(45.2); K = [("", 15, "tengah"), ("", 53, "kiri")]; kecil = 1.75 if len(self.ruang) + len(self.daftar_alat_nama) < 26 else 1.75 * 25 / (len(self.ruang) + len(self.daftar_alat_nama)); y = l.tabel_judul(298, y, "NOTASI BAK", K, [[s["kode"], s["nama"]] for s in self.ruang], t=kecil) - 7.5; y = l.tabel_judul(298, y, "NOTASI ALAT", K, self.daftar_alat_nama, t=kecil) - 7.5; y = l.legenda_pipa(298, y, 68, self.warna_ada) - 3; l.legenda_bahan(298, y, list(bahan))
-        if z is None: l.teks(156, Y(262), "GARIS PUTUS-PUTUS = TEPI KANOPI", 1.7); l.teks(156, Y(266), "PEIL DI TIAP BAK = BIBIR ATAS BETON", 1.7)
+        if z is None: l.teks(156, Y(262), "GARIS PUTUS-PUTUS = TEPI KANOPI", 1.7) if any(b["nama"].startswith("Kanopi") for b in M.benda) else None; l.teks(156, Y(266), "PEIL DI TIAP BAK = BIBIR ATAS BAK", 1.7)
         l.judul_gambar(18.9, Y(268), judul, f"1 : {n}")
 
     def tempat_nama(self, r, ke, s, h, baris):
@@ -241,7 +243,7 @@ class Arsitektur(Detail):
 
     def tampak(self, l, arah):
         M = self.M; zt = max(self.titik(b)[:, 2].max() for b in M.benda if b["tag"] not in ("tanah", "label", "air")); X0, X1, Y0, Y1 = M.luar; big = [-1e6, 1e6, -1e6, 1e6, 0, 1e6]; n = 0; R = []
-        for a in arah: r = self.lihat(a, None, kotak=big); b = self.batas(r); R.append((a, r, b)); n = max(n, V.pas((b[0], 0, b[2], b[3]), (66, 0, 306, 78), 50)[1])
+        for a in arah: r = self.lihat(a, None, kotak=big); b = self.batas(r); R.append((a, r, b)); n = max(n, V.pas((b[0], 0, b[2], b[3]), (66, 0, 306, 78), self.nmin)[1])
         l.skala = f"1 : {n}"; semua = self.peil_umum()
         for i, (a, r, b) in enumerate(R):
             oy = Y(100 if i == 0 else 232); s = 1 / n; cx = 190; ke = V.Ke(s, cx - s * (b[0] + b[2]) / 2, oy); x0, x1 = ke(b[0], 0)[0], ke(b[2], 0)[0]; V.gambar(l, r, ke); self.tanah_tampak(l, ke, x0 - 9, x1 + 9); u = np.array(V.ARAH[a][0], float); self.as_bawah(l, ke, a, oy - 13)
@@ -334,7 +336,7 @@ class Arsitektur(Detail):
         q = self.kena(arah, c); q = sorted([(s, *self._uv(arah, s)) for s in q], key=lambda v: v[1]); o = []
         if not q: return o
         for (s, a, b), sg in ((q[0], -1), (q[-1], 1)):
-            u = a - s["t"] / 2 if sg < 0 else b + s["t"] / 2; z = -500 if s["dasar"] < -900 else (s["dasar"] + s["atas"]) / 2; v = a + 300 if sg < 0 else b - 300; o += [(*ke(u, z), f"DINDING BETON {cm(s['t'])} CM", sg), (*ke(v, s["dasar"] - s["td"] / 2), f"PELAT DASAR BETON\n{cm(s['td'])} CM", sg), (*ke(v, s["dasar"] - s["td"] - 25), "LANTAI KERJA 5 CM", sg)]
+            u = a - s["t"] / 2 if sg < 0 else b + s["t"] / 2; z = -500 if s["dasar"] < -900 else (s["dasar"] + s["atas"]) / 2; v = a + 300 if sg < 0 else b - 300; o += [(*ke(u, z), nama_dinding(s), sg), (*ke(v, s["dasar"] - s["td"] / 2), f"PELAT DASAR BETON\n{cm(s['td'])} CM", sg), (*ke(v, s["dasar"] - s["td"] - 25), "LANTAI KERJA 5 CM", sg)]
         return o
 
     def potongan(self, l, daftar):
@@ -355,7 +357,7 @@ class Arsitektur(Detail):
 
     def potongan_satu(self, l, daftar):
         nm, ax, v = daftar[0]; M = self.M; a = "selatan" if ax == 1 else "timur"; r = self.tegak(a, v); b = self.batas(r); ss = self.kena(a, v); zb = min([s["dasar"] - s["td"] for s in ss] or [0]) - 150; X = sorted([self._uv(a, s) for s in ss]); u0, u1 = X[0][0] - ss[0]["t"], X[-1][1] + ss[0]["t"]
-        ke, n = V.pas((min(b[0], u0) - 300, zb, max(b[2], u1) + 300, b[3]), (72, Y(174), 312, Y(26)), 50); l.skala = f"1 : {n}"; tb = ke(0, b[3])[1]; ke = V.Ke(ke.s, ke.dx, ke.dy + min(Y(33) - tb, 10) if tb < Y(33) else ke.dy); xl, xr = ke(b[0], 0)[0], ke(b[2], 0)[0]; yb = ke(0, zb)[1]; e0, e1 = ke(u0, 0)[0], ke(u1, 0)[0]
+        ke, n = V.pas((min(b[0], u0) - 300, zb, max(b[2], u1) + 300, b[3]), (72, Y(174), 312, Y(26)), self.nmin); l.skala = f"1 : {n}"; tb = ke(0, b[3])[1]; ke = V.Ke(ke.s, ke.dx, ke.dy + min(Y(33) - tb, 10) if tb < Y(33) else ke.dy); xl, xr = ke(b[0], 0)[0], ke(b[2], 0)[0]; yb = ke(0, zb)[1]; e0, e1 = ke(u0, 0)[0], ke(u1, 0)[0]
         self.tanah(l, ke, a, v, min(xl, e0 - 16), max(xr, e1 + 10), yb); V.gambar(l, r, ke, air=[g for g, _ in V.irisan(M, a, v, "air")]); self.isi_bak(l, r, ke, a, v)
         lb = [q[:3] for q in self.label_struktur(ke, a, v)]; lb = lb[:3] + [q for q in lb[3:]]; sb = self.sebutan(r, ke, tanpa=("Railing", "Tangga")); kl = self.ruang_di(a, v)[0]; t0 = kl[2] * ke.s + ke.dx - e0; ki, ka, tg = self.bagi_label(sb, e0, e1, 6); ki += [q for q in tg if q[0] < e0 + t0 and t0 < 34]; tg = [q for q in tg if q not in ki]; ka += [q for q in tg if q[0] > e1]; tg = [q for q in tg if q[0] <= e1]
         kr = [q for q in r["potong"] if q[3].startswith("Kerucut")]
@@ -397,7 +399,7 @@ class Arsitektur(Detail):
         M = self.M; n = 50; R = []
         for nm, ax, v in daftar:
             a = "selatan" if ax == 1 else "timur"; r = self.tegak(a, v); b = self.batas(r); ss = self.kena(a, v); zb = min([s["dasar"] - s["td"] for s in ss] or [0]) - 150; R.append((nm, ax, v, a, r, b, ss, zb))
-        tot = sum(q[7] * -1 + q[5][3] for q in R); lb_ = max(q[5][2] - q[5][0] for q in R); n = next(q for q in (50, 75, 100, 125, 150, 200) if tot / q <= 218 and lb_ / q < 142); l.skala = f"1 : {n}"; atas = Y(11); sisa = 279 - tot / n - 2 * 26
+        tot = sum(q[7] * -1 + q[5][3] for q in R); lb_ = max(q[5][2] - q[5][0] for q in R); n = next(q for q in (self.nmin, 50, 75, 100, 125, 150, 200) if tot / q <= 218 and lb_ / q < 142); l.skala = f"1 : {n}"; atas = Y(11); sisa = 279 - tot / n - 2 * 26
         for i, (nm, ax, v, a, r, b, ss, zb) in enumerate(R):
             s = 1 / n; X = sorted([self._uv(a, q) for q in ss]); u0, u1 = X[0][0] - ss[0]["t"], X[-1][1] + ss[0]["t"]; ke = V.Ke(s, 192 - s * (b[0] + b[2]) / 2, atas - s * b[3]); yb = ke(0, zb)[1]; e0, e1 = ke(u0, 0)[0], ke(u1, 0)[0]; xl, xr = ke(b[0], 0)[0], ke(b[2], 0)[0]
             self.tanah(l, ke, a, v, min(xl - 2, e0 - 16), max(xr + 2, e1 + 16), yb); V.gambar(l, r, ke, air=[g for g, _ in V.irisan(M, a, v, "air")]); self.isi_bak(l, r, ke, a, v)

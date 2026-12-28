@@ -3,15 +3,15 @@ Jalur cukup ditulis sebagai deret titik; sambungan dicari sendiri dari titik tem
 import math
 from .geo import tabung, putar, kotak, pindah, tambah, kurang, kali, titik, silang, panjang, satuan, jarak, di_dalam
 
-UK = {34: ("1 inci", 25), 48: ("1-1/2 inci", 40), 60: ("2 inci", 50), 89: ("3 inci", 80), 114: ("4 inci", 100), 165: ("6 inci", 150)}
+UK = {34: ("1 inci", 25), 48: ("1-1/2 inci", 40), 60: ("2 inci", 50), 89: ("3 inci", 80), 114: ("4 inci", 100), 165: ("6 inci", 150), 216: ("8 inci", 200)}
 BHN = {"pvc": "PVC AW", "galv": "galvanis medium"}
 STOK = {"pvc": 4000, "galv": 6000}
-FT = {"pvc": {34: (45, 25), 48: (66, 36), 60: (80, 44), 89: (112, 60), 114: (138, 72), 165: (196, 100)}, "galv": {34: (38, 17), 48: (50, 20), 60: (58, 25), 89: (80, 32), 114: (98, 38), 165: (140, 45)}}
-LEN = {"valve": {34: 60, 48: 90, 60: 110, 89: 150, 114: 180, 165: 230}, "check": {34: 70, 48: 90, 60: 100, 89: 140}, "union": {34: 45, 48: 55, 60: 60, 89: 80}, "flens": {48: 24, 60: 24, 89: 30, 114: 40, 165: 44},
-       "dop": {34: 35, 48: 40, 60: 45, 89: 60, 114: 70, 165: 90}, "meter": {48: 300, 60: 450, 89: 500}, "foot": {48: 120, 60: 130, 89: 160}, "gauge": {34: 30, 48: 40, 60: 40, 89: 50}, "sadel": {48: 50, 60: 50, 89: 60}, "camlock": {60: 60, 89: 60, 114: 60}}
+FT = {"pvc": {34: (45, 25), 48: (66, 36), 60: (80, 44), 89: (112, 60), 114: (138, 72), 165: (196, 100), 216: (250, 125)}, "galv": {34: (38, 17), 48: (50, 20), 60: (58, 25), 89: (80, 32), 114: (98, 38), 165: (140, 45), 216: (180, 55)}}
+LEN = {"valve": {34: 60, 48: 90, 60: 110, 89: 150, 114: 180, 165: 230, 216: 290}, "check": {34: 70, 48: 90, 60: 100, 89: 140, 114: 190, 165: 260, 216: 330}, "union": {34: 45, 48: 55, 60: 60, 89: 80, 114: 95}, "flens": {48: 24, 60: 24, 89: 30, 114: 40, 165: 44, 216: 48},
+       "dop": {34: 35, 48: 40, 60: 45, 89: 60, 114: 70, 165: 90, 216: 110}, "meter": {48: 300, 60: 450, 89: 500, 114: 550, 165: 600}, "foot": {48: 120, 60: 130, 89: 160, 114: 190}, "gauge": {34: 30, 48: 40, 60: 40, 89: 50}, "sadel": {48: 50, 60: 50, 89: 60}, "camlock": {60: 60, 89: 60, 114: 60}}
 NAMA = {"valve": "Ball valve", "check": "Check valve", "union": "Water mur", "flens": "Flens", "dop": "Dop", "meter": "Meter air", "foot": "Foot valve", "gauge": "Pressure gauge", "sadel": "Klem sadel diffuser", "camlock": "Camlock dan tutup"}
-SELONGSONG = {34: 48, 48: 76, 60: 89, 89: 114, 114: 165, 165: 216}
-JARAK_KLEM = {34: 1300, 48: 1200, 60: 1300, 89: 1500, 114: 1800, 165: 2000}
+SELONGSONG = {34: 48, 48: 76, 60: 89, 89: 114, 114: 165, 165: 216, 216: 267}
+JARAK_KLEM = {34: 1300, 48: 1200, 60: 1300, 89: 1500, 114: 1800, 165: 2000, 216: 2300}
 
 
 def _w(od, b): return od * .055 + 2 if b == "galv" else od * .045 + 2
@@ -23,8 +23,10 @@ def _basis(u):
 
 
 class Jaringan:
-    def __init__(self, model, padat, hindar=()):
+    def __init__(self, model, padat, hindar=(), kulit=(), klem=True):
         self.m, self.padat, self.hindar = model, padat, hindar   # padat: [(tambahan, lubang), ...]
+        self.kulit, self.padat_klem = list(kulit), list(padat) + list(kulit)      # kulit = dinding tangki pabrikan: ditembus lewat nosel, bukan selongsong
+        self.nosel, self.pakai_klem = [], klem
         self.net, self.ruas, self.alat, self.ujung, self.log, self.selongsong, self.katup, self.catatan = [], [], [], [], [], [], [], []
 
     def pipa(self, nama, tag, warna, od, *jalur, bahan="pvc", dari="", ke=""):
@@ -131,6 +133,11 @@ class Jaringan:
             self.pot.append(dict(n=n, a=o, u=u, l=s))
 
     def _isi(self, p): return any(di_dalam(p, a, s) for a, s in self.padat)
+    def _dekat(self, daftar, a, c, r=1000):
+        """hanya kotak yang bisa menyentuh jalur a-c (jarak r), supaya pencarian cepat di model besar"""
+        lo = [min(a[i], c[i]) - r for i in range(3)]; hi = [max(a[i], c[i]) + r for i in range(3)]; k = lambda b: b[0] < hi[0] and b[1] > lo[0] and b[2] < hi[1] and b[3] > lo[1] and b[4] < hi[2] and b[5] > lo[2]
+        o = [([b for b in t if k(b)], [b for b in l if k(b)]) for t, l in daftar]; return [q for q in o if q[0]]
+    def _pegang(self, p): return any(di_dalam(p, a, s) for a, s in self.padat_klem)
     def _tanah(self, p): return p[2] < 0 and not self.m.di_tapak(p[0], p[1])
 
     def pasang(self):
@@ -193,17 +200,23 @@ class Jaringan:
             if not a["ok"]: self.log.append(f"{NAMA[a['k']]} {a['kode']} tidak ada di jalur pipa: {a['p']}")
             elif a["kode"]: self.katup.append(dict(kode=a["kode"], jenis=a["k"], p=a["p"]))
         for s in sisi: self._tembus(s)
-        self._klem(sisi)
+        if self.pakai_klem: self._klem(sisi)
         return self.log
 
     def _tembus(self, s):
-        od, n = s["n"]["od"], s["n"]; f = lambda t: tambah(s["a"], kali(s["u"], t)); t, m0, iv = 5.0, None, []
+        od, n = s["n"]["od"], s["n"]; padat = self._dekat(self.padat, s["a"], s["c"], 50); f = lambda t: tambah(s["a"], kali(s["u"], t)); t, m0, iv = 5.0, None, []
         while t < s["l"]:
-            d = self._isi(f(t))
+            q = f(t); d = any(di_dalam(q, a, l) for a, l in padat)
             if d and m0 is None: m0 = t
             if not d and m0 is not None: iv.append((m0, t)); m0 = None
             t += 10
         if m0 is not None: self.log.append(f"ujung pipa di dalam beton: {n['nama']} {[round(q) for q in s['c']]}")
+        for tb, lb in self.kulit:      # tiap kali jalur pipa keluar atau masuk tangki = satu nosel, rapat dari pabrik
+            lama = None; t = 2.0
+            while t < s["l"]:
+                k = di_dalam(f(t), tb, ()); k2 = k if lama is None else lama
+                if k != k2: self.nosel.append(dict(pipa=n["nama"], od=od, p=[round(q, 1) for q in f(t)])); ax = _aksen(s["u"]); d = self._def(f"Nosel tangki {UK[od][0]}", "Nosel tangki", od, "pabrik tangki", lambda e: e.append(("gelap", tabung([[-20, 0, 0], [20, 0, 0]], od * 1.5, n=18)))); self._psg(n, d, f(t), ax, _tegak(ax))
+                lama = k; t += 4
         for a, b in iv:
             l = b - a
             if l > 400: self.log.append(f"pipa tertanam {l:.0f} mm di beton: {n['nama']} {[round(q) for q in f(a)]}"); continue
@@ -214,37 +227,42 @@ class Jaringan:
     def _klem(self, sisi):
         for s in sisi:
             if s["l"] < 450: continue
-            n, od = s["n"], s["n"]["od"]; hp = 28 if od < 40 else 40; u = _aksen(s["u"]); k = max(1, math.ceil(s["l"] / JARAK_KLEM[od]))
-            dr = [d for d in ([1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, -1], [0, 0, 1]) if titik(d, u) == 0]
-            ps = []
-            for q in self.pot:
-                if q["n"] is not n or titik(q["u"], s["u"]) < .99: continue
-                w = kurang(q["a"], s["a"]); t = titik(w, s["u"])
-                if -1 < t < s["l"] + 1 and panjang(kurang(w, kali(s["u"], t))) < 2: ps.append((t, t + q["l"]))
-            for i in range(k):
-                m, r, best = s["l"] * (i + .5) / k, s["l"] * .5 / k, None
-                for g0 in sorted((j * 40.0 for j in range(-int(r / 40), int(r / 40) + 1)), key=abs):
-                    if best and abs(g0) * .5 > best[0]: break
-                    t = m + g0
-                    if not any(a + 28 < t < b - 28 for a, b in ps): continue
-                    p = tambah(s["a"], kali(s["u"], t))
-                    if self._isi(p) or any(h[0] < p[0] < h[1] and h[2] < p[1] < h[3] for h in self.hindar): continue
-                    for d in dr:
-                        lim = 900 if d[2] == -1 else 340; g = math.ceil(od / 2)
-                        while g < lim and not (self._isi(tambah(p, kali(d, g))) or self._tanah(tambah(p, kali(d, g)))): g += 5
-                        if g >= lim: continue
-                        q = tambah(p, kali(d, g + 5)); sisi2 = [e for e in dr if titik(e, d) == 0]
-                        if not all(self._isi(w) or self._tanah(w) for w in (tambah(q, kali(e, hp)) for e in sisi2)): continue
-                        sc = g * (.6 if d[2] == -1 else 1) + abs(g0) * .5
-                        if not best or sc < best[0]: best = (sc, p, g, d)
-                if not best: self.catatan.append(f"perlu penyangga tambahan: {n['nama']} sekitar {[round(q) for q in tambah(s['a'], kali(s['u'], m))]}"); continue
-                _, p, g, d = best; kaki = d[2] == -1
-                def f(e):
-                    e.append(("galv", tabung([[-15, 0, 0], [15, 0, 0]], od + 10, n=18)))
-                    if g > od / 2 + 12: e.append(("galv", kotak(-20, 20, -20, 20, -g, -od / 2 - 4)))
-                    e.append(("galv", kotak(-50, 50, -max(hp, 28) - 10 * (hp >= 40), max(hp, 28) + 10 * (hp >= 40), -g, -g + 6)))
-                nm = self._def(f"Klem {UK[od][0]} {'kaki' if kaki else 'dinding'} jarak {g}", "Klem dengan kaki" if kaki else "Klem dinding", od, "Baja galvanis", f, jarak_mm=g)
-                self._psg(n, nm, p, s["u"], kali(d, -1))
+            semua, klem = self.padat, self.padat_klem; self.padat, self.padat_klem = self._dekat(semua, s["a"], s["c"]), self._dekat(klem, s["a"], s["c"])
+            try: self._klem_ruas(s)
+            finally: self.padat, self.padat_klem = semua, klem
+
+    def _klem_ruas(self, s):
+        n, od = s["n"], s["n"]["od"]; hp = 28 if od < 40 else 40; u = _aksen(s["u"]); k = max(1, math.ceil(s["l"] / JARAK_KLEM[od]))
+        dr = [d for d in ([1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, -1], [0, 0, 1]) if titik(d, u) == 0]
+        ps = []
+        for q in self.pot:
+            if q["n"] is not n or titik(q["u"], s["u"]) < .99: continue
+            w = kurang(q["a"], s["a"]); t = titik(w, s["u"])
+            if -1 < t < s["l"] + 1 and panjang(kurang(w, kali(s["u"], t))) < 2: ps.append((t, t + q["l"]))
+        for i in range(k):
+            m, r, best = s["l"] * (i + .5) / k, s["l"] * .5 / k, None
+            for g0 in sorted((j * 40.0 for j in range(-int(r / 40), int(r / 40) + 1)), key=abs):
+                if best and abs(g0) * .5 > best[0]: break
+                t = m + g0
+                if not any(a + 28 < t < b - 28 for a, b in ps): continue
+                p = tambah(s["a"], kali(s["u"], t))
+                if self._isi(p) or any(h[0] < p[0] < h[1] and h[2] < p[1] < h[3] for h in self.hindar): continue
+                for d in dr:
+                    lim = 900 if d[2] == -1 else 340; g = math.ceil(od / 2)
+                    while g < lim and not (self._pegang(tambah(p, kali(d, g))) or self._tanah(tambah(p, kali(d, g)))): g += 5
+                    if g >= lim: continue
+                    q = tambah(p, kali(d, g + 5)); sisi2 = [e for e in dr if titik(e, d) == 0]
+                    if not all(self._pegang(w) or self._tanah(w) for w in (tambah(q, kali(e, hp)) for e in sisi2)): continue
+                    sc = g * (.6 if d[2] == -1 else 1) + abs(g0) * .5
+                    if not best or sc < best[0]: best = (sc, p, g, d)
+            if not best: self.catatan.append(f"perlu penyangga tambahan: {n['nama']} sekitar {[round(q) for q in tambah(s['a'], kali(s['u'], m))]}"); continue
+            _, p, g, d = best; kaki = d[2] == -1
+            def f(e):
+                e.append(("galv", tabung([[-15, 0, 0], [15, 0, 0]], od + 10, n=18)))
+                if g > od / 2 + 12: e.append(("galv", kotak(-20, 20, -20, 20, -g, -od / 2 - 4)))
+                e.append(("galv", kotak(-50, 50, -max(hp, 28) - 10 * (hp >= 40), max(hp, 28) + 10 * (hp >= 40), -g, -g + 6)))
+            nm = self._def(f"Klem {UK[od][0]} {'kaki' if kaki else 'dinding'} jarak {g}", "Klem dengan kaki" if kaki else "Klem dinding", od, "Baja galvanis", f, jarak_mm=g)
+            self._psg(n, nm, p, s["u"], kali(d, -1))
 
 
 def rekap(model):

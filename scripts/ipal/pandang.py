@@ -53,6 +53,12 @@ def _pol(P):
     return g if g.is_valid else g.buffer(0)
 
 
+def _kurang(a, b):
+    """a dikurangi b; bidang yang tepinya hampir berimpit dibulatkan dulu supaya tidak gagal"""
+    try: return a.difference(b)
+    except Exception: return a.buffer(0).difference(b.buffer(0), grid_size=.01)
+
+
 def lihat(M, arah, potong=None, sampai=None, tag=None, buang=(), kotak=None, tembus=()):
     """-> dict(potong=[(poligon, bahan, tag, nama)], belakang=[(poligon, bahan, tag, nama)]) dalam mm asli.
     potong = koordinat bidang potong (z untuk denah, y atau x untuk potongan), kotak = batas [x0,x1,y0,y1,z0,z1]"""
@@ -102,7 +108,7 @@ def lihat(M, arah, potong=None, sampai=None, tag=None, buang=(), kotak=None, tem
     for i, (z, g, bh, tg, nm) in enumerate(depan):
         n = [j for j in T.query(g) if j != i and (miring or j < i) and depan[j][3] not in tembus]
         if miring: n = [j for j in n if _di_depan(G[j], bidang_[j], g, bidang_[i], j < i)]
-        if n: g = g.difference(unary_union([G[j] for j in n]))
+        if n: g = _kurang(g, unary_union([G[j] for j in n]))
         if muka: g = g.difference(potong_u)
         if batas is not None: g = g.intersection(batas)
         if g.area > 60: bel.append((g, bh, tg, nm))

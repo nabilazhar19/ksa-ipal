@@ -684,5 +684,96 @@
 1
 ]
 ]
+},
+{
+"kode": "T.06",
+"nama": "Urugan pasir di sekeliling tangki",
+"satuan": "m3",
+"komponen": [
+[
+"L.01",
+0.4
+],
+[
+"L.04",
+0.02
+],
+[
+"M.pasir_urug",
+1.2
+]
+]
+},
+{
+"kode": "K.01",
+"nama": "Tangki FRP pabrikan terpasang",
+"satuan": "kg",
+"komponen": [
+[
+"L.01",
+0.004
+],
+[
+"L.02",
+0.004
+],
+[
+"M.tangki_frp",
+1
+]
+]
+},
+{
+"kode": "K.02",
+"nama": "Tangki baja epoxy terpasang",
+"satuan": "kg",
+"komponen": [
+[
+"L.01",
+0.004
+],
+[
+"L.02",
+0.004
+],
+[
+"M.tangki_baja",
+1
+]
+]
+},
+{
+"kode": "K.03",
+"nama": "Angkur dan sabuk tangki",
+"satuan": "titik",
+"komponen": [
+[
+"L.01",
+0.15
+],
+[
+"L.02",
+0.15
+],
+[
+"M.angkur",
+1
+]
+]
+},
+{
+"kode": "S.07",
+"nama": "Media bergerak terpasang",
+"satuan": "m3",
+"komponen": [
+[
+"L.01",
+0.2
+],
+[
+"M.media_apung",
+1.02
+]
+]
 }
 ]

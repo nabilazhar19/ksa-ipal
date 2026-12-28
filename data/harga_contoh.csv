@@ -120,6 +120,14 @@ P.Reducer|PVC AW|3 inci,Reducer PVC AW 3 inci,buah,32000,contoh
 P.Reducer|PVC AW|4 inci,Reducer PVC AW 4 inci,buah,56000,contoh
 P.Reducer|PVC AW|6 inci,Reducer PVC AW 6 inci,buah,120000,contoh
 P.Reducer|PVC AW|8 inci,Reducer PVC AW 8 inci,buah,210000,contoh
+P.Soket|PVC AW|1/2 inci,Soket PVC AW 1/2 inci,buah,2400,contoh
+P.Soket|PVC AW|1 inci,Soket PVC AW 1 inci,buah,4000,contoh
+P.Soket|PVC AW|1-1/2 inci,Soket PVC AW 1-1/2 inci,buah,8600,contoh
+P.Soket|PVC AW|2 inci,Soket PVC AW 2 inci,buah,15000,contoh
+P.Soket|PVC AW|3 inci,Soket PVC AW 3 inci,buah,32000,contoh
+P.Soket|PVC AW|4 inci,Soket PVC AW 4 inci,buah,56000,contoh
+P.Soket|PVC AW|6 inci,Soket PVC AW 6 inci,buah,120000,contoh
+P.Soket|PVC AW|8 inci,Soket PVC AW 8 inci,buah,210000,contoh
 P.Reducer|Galvanis medium|1/2 inci,Reducer Galvanis medium 1/2 inci,buah,9600,contoh
 P.Reducer|Galvanis medium|1 inci,Reducer Galvanis medium 1 inci,buah,16000,contoh
 P.Reducer|Galvanis medium|1-1/2 inci,Reducer Galvanis medium 1-1/2 inci,buah,33000,contoh
@@ -128,6 +136,14 @@ P.Reducer|Galvanis medium|3 inci,Reducer Galvanis medium 3 inci,buah,120000,cont
 P.Reducer|Galvanis medium|4 inci,Reducer Galvanis medium 4 inci,buah,190000,contoh
 P.Reducer|Galvanis medium|6 inci,Reducer Galvanis medium 6 inci,buah,400000,contoh
 P.Reducer|Galvanis medium|8 inci,Reducer Galvanis medium 8 inci,buah,680000,contoh
+P.Soket|Galvanis medium|1/2 inci,Soket Galvanis medium 1/2 inci,buah,9600,contoh
+P.Soket|Galvanis medium|1 inci,Soket Galvanis medium 1 inci,buah,16000,contoh
+P.Soket|Galvanis medium|1-1/2 inci,Soket Galvanis medium 1-1/2 inci,buah,33000,contoh
+P.Soket|Galvanis medium|2 inci,Soket Galvanis medium 2 inci,buah,56000,contoh
+P.Soket|Galvanis medium|3 inci,Soket Galvanis medium 3 inci,buah,120000,contoh
+P.Soket|Galvanis medium|4 inci,Soket Galvanis medium 4 inci,buah,190000,contoh
+P.Soket|Galvanis medium|6 inci,Soket Galvanis medium 6 inci,buah,400000,contoh
+P.Soket|Galvanis medium|8 inci,Soket Galvanis medium 8 inci,buah,680000,contoh
 P.Dop|PVC AW|1/2 inci,Dop PVC AW 1/2 inci,buah,2100,contoh
 P.Dop|PVC AW|1 inci,Dop PVC AW 1 inci,buah,3500,contoh
 P.Dop|PVC AW|1-1/2 inci,Dop PVC AW 1-1/2 inci,buah,7300,contoh
@@ -272,3 +288,23 @@ P.Soket transisi galvanis ke PVC||3 inci,Soket transisi galvanis ke PVC 3 inci,b
 P.Soket transisi galvanis ke PVC||4 inci,Soket transisi galvanis ke PVC 4 inci,buah,120000,contoh
 P.Soket transisi galvanis ke PVC||6 inci,Soket transisi galvanis ke PVC 6 inci,buah,210000,contoh
 P.Soket transisi galvanis ke PVC||8 inci,Soket transisi galvanis ke PVC 8 inci,buah,300000,contoh
+M.tangki_frp,Tangki FRP pabrikan bersekat,kg,45000,contoh
+M.tangki_baja,Tangki baja epoxy pabrikan,kg,38000,contoh
+M.angkur,Angkur kimia dan sabuk galvanis per titik,titik,350000,contoh
+M.media_apung,Media bergerak HDPE 500 m2/m3,m3,4500000,contoh
+E.blower_kecil,Blower diafragma atau linear,unit,4500000,contoh
+E.pompa_kecil,Pompa celup kecil,unit,2500000,contoh
+E.membran,Modul membran UF per m2,m2,1200000,contoh
+E.uv,Lampu UV dan rumah,unit,12000000,contoh
+E.saringan,Saringan keranjang,unit,2500000,contoh
+E.daf,Unit flotasi udara terlarut lengkap,unit,120000000,contoh
+E.klorin_tablet,Tabung klorin tablet,unit,1500000,contoh
+E.dekanter,Dekanter SBR,unit,35000000,contoh
+P.Nosel tangki||1/2 inci,Nosel tangki 1/2 inci,buah,120000,contoh
+P.Nosel tangki||1 inci,Nosel tangki 1 inci,buah,150000,contoh
+P.Nosel tangki||1-1/2 inci,Nosel tangki 1-1/2 inci,buah,200000,contoh
+P.Nosel tangki||2 inci,Nosel tangki 2 inci,buah,250000,contoh
+P.Nosel tangki||3 inci,Nosel tangki 3 inci,buah,350000,contoh
+P.Nosel tangki||4 inci,Nosel tangki 4 inci,buah,450000,contoh
+P.Nosel tangki||6 inci,Nosel tangki 6 inci,buah,700000,contoh
+P.Nosel tangki||8 inci,Nosel tangki 8 inci,buah,950000,contoh

@@ -9,6 +9,8 @@ POLA = {
     "kantor": [0] * 7 + [1.5, 1.5, 1, 1, 2, 2, 1, 1, 1.5, 1.5, .5] + [0] * 6,
     "hunian": [.2, .1, .1, .2, .8, 2, 2.4, 2, 1.3, 1, .8, 1, 1.1, .9, .8, 1, 1.5, 2, 1.8, 1.4, 1, .7, .4, .3],
     "rata": [1] * 24,
+    "rumah sakit": [.5, .4, .4, .4, .6, 1, 1.7, 1.8, 1.6, 1.4, 1.3, 1.2, 1.2, 1.1, 1.1, 1.1, 1.2, 1.3, 1.2, 1, .9, .8, .7, .6],
+    "restoran": [0] * 8 + [.5, .7, 1.2, 2.2, 2.6, 2, 1.2, .8, .9, 1.5, 2.6, 2.8, 2.2, 1.5, .8, .5],
 }
 # liter air limbah per orang per hari, titik awal kalau debit belum diukur
 PEMAKAIAN = {"pabrik": 50, "kantor": 50, "hunian": 100, "sekolah": 40, "rumah sakit": 300, "hotel": 200, "restoran": 15}
@@ -33,7 +35,7 @@ def simulasi_ekualisasi(Q, umpan, pola):
     return hi, max(w)
 
 
-MOTOR = [.4, .75, 1.1, 1.5, 2.2, 3.0, 3.7, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45]
+MOTOR = [.04, .06, .1, .2, .4, .75, 1.1, 1.5, 2.2, 3.0, 3.7, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45]
 def motor(q): return next((x for x in MOTOR if x >= q), round(q))
 
 

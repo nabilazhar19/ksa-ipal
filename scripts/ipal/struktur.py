@@ -1,6 +1,7 @@
 """Struktur bak: gaya angkat, tekanan tanah, dinding, pelat dasar, lalu tulangan batang demi batang dan bar bending schedule.
 Koefisien momen dinding dari model pelat jepit di dasar, bebas di atas. Hasil WAJIB diperiksa ahli struktur sebelum dibangun."""
 import math
+from . import tangki
 
 # L/H: tegak dasar, mendatar sudut, mendatar tengah, geser ; masing-masing (segitiga, merata)
 KOEF = [(0.426, .0124, .0163, .0098, .0165, .0073, .0158, .2486, .3162), (0.698, .0275, .0438, .0197, .0443, .0129, .0398, .3449, .514), (0.719, .0288, .0464, .0205, .047, .0133, .0418, .3509, .5285),
@@ -34,64 +35,67 @@ def hitung(p, M):
     def b(kel, ur, v, sat="", cara="", batas="", ok=None): B.append(dict(kelompok=kel, uraian=ur, nilai=round(v, 3) if isinstance(v, float) else v, satuan=sat, cara=cara, batas=batas, status="" if ok is None else "OK" if ok else "PERIKSA")); return v
     gempa = tn["SDS"] * 1.25 / 2
     # ---- stabilitas
-    vb = {}
-    for n, q in M.beton.items(): vb[q["kelas"]] = vb.get(q["kelas"], 0) + M.volume[n]
-    beton = sum(v for k, v in vb.items() if k != "pad"); v = M.volume; g = lambda *k: sum(x for n, x in v.items() if any(n.startswith(q) for q in k) and not n.startswith("Panjang"))
+    vb = {}; vl = 0; sel = [s for s in M.sel if tangki.beton(s)]
+    for n, q in M.beton.items(): vb[q["kelas"]] = vb.get(q["kelas"], 0) + M.volume[n]; vl += M.volume[n] if q.get("lepas") else 0
+    beton = sum(v for k, v in vb.items() if k != "pad") - vl; v = M.volume; g = lambda *k: sum(x for n, x in v.items() if any(n.startswith(q) for q in k) and not n.startswith("Panjang"))
     isian = g("Kerucut rolag") * 17 + g("Isian sirtu") * 18 + g("Adukan", "Lantai miring") * 21 + g("Isian miring") * 22 + g("Sekat bata") * 18
     from .geo import isi_grid
     import numpy as np
-    def tapak(sel):
-        ax, g_ = isi_grid([[s["x0"] - s["t"], s["x1"] + s["t"], s["y0"] - s["t"], s["y1"] + s["t"], 0, 1] for s in sel], []); return float(np.einsum("i,j,ij->", np.diff(ax[0]), np.diff(ax[1]), g_[:, :, 0].astype(float))) / 1e6
-    A = tapak(M.sel); angkat = 0; sisa = A
-    for z in sorted({s["dasar"] - s["td"] for s in M.sel}):      # tapak terdalam dihitung dulu, dinding bersama ikut yang dalam
-        lebih = [s for s in M.sel if s["dasar"] - s["td"] <= z]; a = tapak(lebih) - tapak([s for s in M.sel if s["dasar"] - s["td"] < z]) if [s for s in M.sel if s["dasar"] - s["td"] < z] else tapak(lebih)
-        angkat += a * GW * max(0, (mat - z) / 1000)
-    berat = beton * 24 + isian; fs = berat / angkat if angkat else 99; k = "Stabilitas"
-    b(k, "Beton struktur", beton, "m3", "Dari model, tanpa dudukan alat"); b(k, "Gaya angkat air tanah, semua bak kosong", angkat, "kN", f"Muka air tanah {tn['muka_air_tanah']:g} m" + ("" if tn["ada_sondir"] else ", ASUMSI"))
-    b(k, "Angka aman gaya angkat", fs, "", f"Berat {berat:.0f} kN dibagi gaya angkat, gesekan tanah diabaikan", ">= 1,1", fs >= 1.1)
-    air = sum((s["x1"] - s["x0"]) * (s["y1"] - s["y0"]) * (s["air"] - s["dasar"]) for s in M.sel if s["air"] is not None) / 1e9 - (g("Kerucut rolag", "Isian", "Adukan", "Lantai miring") - g("Isian sirtu") * 0)
-    tek = (berat + max(0, air) * GW + A * 5) / A; b(k, "Tekanan ke tanah saat penuh", tek, "kPa", "Termasuk beban orang dan alat 5 kPa", f"<= {tn['izin_kpa']}" + ("" if tn["ada_sondir"] else " (asumsi)"), tek <= tn["izin_kpa"])
-    dalam = min(M.sel, key=lambda s: s["dasar"])
-    # ---- dinding
-    disain = {}; k = "Dinding"
-    for s in M.sel:
-        for sisi in ("b", "t", "s", "u"):
-            L = ((s["y1"] - s["y0"]) if sisi in "bt" else (s["x1"] - s["x0"])) + s["t"]; tetangga = _tetangga(M, s, sisi); kasus = []
-            ha = ((s["air"] if s["air"] is not None else s["atas"]) - s["dasar"] + s["td"] / 2) / 1000; Lb = ((s["x1"] - s["x0"]) if sisi in "bt" else (s["y1"] - s["y0"])) / 1000; r = .866 * Lb / ha
-            kasus.append(("bak penuh", ha, GW * ha, gempa * .5 * math.tanh(r) / r * GW * Lb + gempa * .2 * 24, 1.4, "dalam"))
-            if tetangga is None and s["dasar"] < 0:
-                hs = (-s["dasar"] + s["td"] / 2) / 1000; jen = max(0, min(1, (mat - s["dasar"]) / -s["dasar"])); kasus.append(("bak kosong, tanah dan air luar", hs, (((gt - GW) * K0 + GW) * jen + gt * K0 * (1 - jen)) * hs, K0 * tn["beban_permukaan"], 1.6, "luar"))
-            elif tetangga is not None and tetangga["air"] is not None:
-                hs = max(.3, (tetangga["air"] - s["dasar"] + s["td"] / 2) / 1000); kasus.append((f"bak kosong, {tetangga['nama'].lower()} penuh", hs, GW * hs, 0, 1.6, "luar"))
-            for n, H, q, w, f, muka in kasus:
-                c = koef(L / 1000 / H); Mv = (c[0] * q) * H * H; Mvg = Mv + c[1] * w * H * H; Mh = c[2] * q * H * H; Mhg = Mh + c[3] * w * H * H; Mt = c[4] * q * H * H; Mtg = Mt + c[5] * w * H * H
-                V = f * ((c[6] * q + c[7] * w) * H - (q + w) * (s["td"] / 2 + s["t"] - 57) / 1000)      # geser di jarak d dari muka pelat
-                sta = 0 if muka == "dalam" else 1       # gempa tidak dipakai untuk retak
-                Muv = max(f * Mv, 1.2 * Mvg) if not sta else f * Mvg; Muh = max(f * Mh, 1.2 * Mhg) if not sta else f * Mhg
-                pv = next((x for x in PILIH if periksa(x, Mvg if sta else Mv, Muv, s["t"], 50, st)["ok"]), None); Mut = max(f * Mt, 1.2 * Mtg) if not sta else f * Mtg; L_ = _pakai_l(s)
-                # sudut dibantu batang L D13-150, tengah bentang hanya batang mendatar
-                ph = next((x for x in PILIH if not x[2] and periksa(x, Mtg if sta else Mt, Mut, s["t"], 63, st)["ok"] and periksa((x[0], x[1] / 2, 0) if L_ else x, Mhg if sta else Mh, Muh, s["t"], 63, st)["ok"]), None)
-                vc = .75 * .17 * math.sqrt(st["fc"]) * (s["t"] - 57); ok = bool(pv and ph and V <= vc); cek = periksa(pv or PILIH[-1], Mvg if sta else Mv, Muv, s["t"], 50, st)
-                b(k, f"{s['nama']} {dict(b='barat', t='timur', s='selatan', u='utara')[sisi]}, {n}", f"tegak {nama(pv) if pv else 'tidak cukup'}, mendatar {nama(ph) if ph else 'tidak cukup'}", "", f"Mu {Muv:.1f} dan {Muh:.1f} kNm/m, geser {V:.0f} dari {vc:.0f} kN/m, retak {cek['retak']:.2f} mm", "retak <= 0,25 mm", ok)
-                kunci = (s["id"], sisi, muka); lama = disain.get(kunci, (PILIH[0], PILIH[0])); disain[kunci] = (max(lama[0], pv or PILIH[-1], key=luas), max(lama[1], ph or PILIH[-1], key=luas))
-    # ---- pelat dasar
-    pelat = {}; k = "Pelat dasar"
-    for s in M.sel:
-        Lp, Lj = sorted(((s["x1"] - s["x0"] + s["t"]) / 1000, (s["y1"] - s["y0"] + s["t"]) / 1000)); ha = ((s["air"] or 0) - s["dasar"]) / 1000
-        qu = max(0, GW * (mat - s["dasar"] + s["td"]) / 1000 - 24 * s["td"] / 1000); ql = max(0, tek - GW * ha * .5 - 24 * s["td"] / 1000); cm = min(.125, .0823 + .02 * (Lj / Lp - 1))
-        # momen lapangan (gaya angkat, serat atas) dan momen jepit dinding (serat bawah); dinding menyalurkan momen kakinya
-        mw = max((koef(((s["y1"] - s["y0"]) + s["t"]) / 1000 / ha)[0], koef(((s["x1"] - s["x0"]) + s["t"]) / 1000 / ha)[0])) * GW * ha ** 3 if ha > 0 else 0
-        Ma, Mb = cm * qu * Lp ** 2 + mw * .5, max(cm * ql * Lp ** 2 * .7, mw)
-        pa = next((x for x in PILIH if periksa(x, Ma, 1.6 * Ma, s["td"], 50, st)["ok"]), None); pb = next((x for x in PILIH if periksa(x, Mb, 1.6 * Mb, s["td"], 50, st)["ok"]), None)
-        b(k, s["nama"], f"atas {nama(pa) if pa else 'tidak cukup'}, bawah {nama(pb) if pb else 'tidak cukup'}", "", f"Momen {Ma:.1f} dan {Mb:.1f} kNm/m, bentang pendek {Lp:.2f} m, tebal {s['td']:.0f} mm", "", bool(pa and pb)); m = (13, 150, 0) if s["td"] >= 250 else (10, 150, 0)
-        pelat[s["id"]] = (max(pa or PILIH[-1], m, key=luas), max(pb or PILIH[-1], m, key=luas))
-    k = "Pelat tutup"
-    for n, q in M.beton.items():
-        if q["kelas"] != "tutup" or n.startswith("Bibir"): continue
-        x0, x1, y0, y1, z0, z1 = q["tambahan"][0]; l = min(x1 - x0, y1 - y0) / 1000 + .1; t = z1 - z0; Mo = (24 * t / 1000 * 1.2 + 5 * 1.6) * l * l / 8; ck = periksa((10, 150, 0), Mo / 1.4, Mo, t, 40, st); b(k, n, "D10-150 dua arah", "", f"Mu {Mo:.1f} dari {ck['phiMn']:.1f} kNm/m, bentang {l:.2f} m, beban 5 kPa", "", ck["phiMn"] >= Mo)
-    T = _tulangan(M, disain, pelat, st); bbs = _bbs(T["batang"]); kg = sum(x["berat"] for x in bbs); k = "Ringkasan"
-    b(k, "Berat besi", kg, "kg", "Dari bar bending schedule, belum sisa potongan"); b(k, "Rasio besi", kg / (beton + vb.get("pad", 0)), "kg/m3"); b(k, "Waterstop", T["waterstop"], "m", "Kaki semua dinding kedap")
-    return dict(baris=B, batang=T["batang"], bbs=bbs, waterstop=T["waterstop"], volume=vb, kg=kg, aman_angkat=fs, tekanan=tek, disain=disain, pelat=pelat, tapak=A, terdalam=dalam["dasar"] - dalam["td"], berat=berat, angkat=angkat)
+    A = angkat = berat = tek = 0; fs = 99.0; terdalam = min(z for *_, z, _ in tangki.tapak(M)); disain = {}; pelat = {}
+    if sel:
+        def tapak(sel):
+            ax, g_ = isi_grid([[s["x0"] - s["t"], s["x1"] + s["t"], s["y0"] - s["t"], s["y1"] + s["t"], 0, 1] for s in sel], []); return float(np.einsum("i,j,ij->", np.diff(ax[0]), np.diff(ax[1]), g_[:, :, 0].astype(float))) / 1e6
+        A = tapak(sel); angkat = 0; sisa = A
+        for z in sorted({s["dasar"] - s["td"] for s in sel}):      # tapak terdalam dihitung dulu, dinding bersama ikut yang dalam
+            lebih = [s for s in sel if s["dasar"] - s["td"] <= z]; a = tapak(lebih) - tapak([s for s in sel if s["dasar"] - s["td"] < z]) if [s for s in sel if s["dasar"] - s["td"] < z] else tapak(lebih)
+            angkat += a * GW * max(0, (mat - z) / 1000)
+        berat = beton * 24 + isian; fs = berat / angkat if angkat else 99; k = "Stabilitas"
+        b(k, "Beton struktur", beton, "m3", "Dari model, tanpa dudukan alat"); b(k, "Gaya angkat air tanah, semua bak kosong", angkat, "kN", f"Muka air tanah {tn['muka_air_tanah']:g} m" + ("" if tn["ada_sondir"] else ", ASUMSI"))
+        b(k, "Angka aman gaya angkat", fs, "", f"Berat {berat:.0f} kN dibagi gaya angkat, gesekan tanah diabaikan", ">= 1,1", fs >= 1.1)
+        air = sum((s["x1"] - s["x0"]) * (s["y1"] - s["y0"]) * (s["air"] - s["dasar"]) for s in sel if s["air"] is not None) / 1e9 - (g("Kerucut rolag", "Isian", "Adukan", "Lantai miring") - g("Isian sirtu") * 0)
+        tek = (berat + max(0, air) * GW + A * 5) / A; b(k, "Tekanan ke tanah saat penuh", tek, "kPa", "Termasuk beban orang dan alat 5 kPa", f"<= {tn['izin_kpa']}" + ("" if tn["ada_sondir"] else " (asumsi)"), tek <= tn["izin_kpa"])
+        # ---- dinding
+        disain = {}; k = "Dinding"
+        for s in sel:
+            for sisi in ("b", "t", "s", "u"):
+                L = ((s["y1"] - s["y0"]) if sisi in "bt" else (s["x1"] - s["x0"])) + s["t"]; tetangga = _tetangga(M, s, sisi); kasus = []
+                ha = ((s["air"] if s["air"] is not None else s["atas"]) - s["dasar"] + s["td"] / 2) / 1000; Lb = ((s["x1"] - s["x0"]) if sisi in "bt" else (s["y1"] - s["y0"])) / 1000; r = .866 * Lb / ha
+                kasus.append(("bak penuh", ha, GW * ha, gempa * .5 * math.tanh(r) / r * GW * Lb + gempa * .2 * 24, 1.4, "dalam"))
+                if tetangga is None and s["dasar"] < 0:
+                    hs = (-s["dasar"] + s["td"] / 2) / 1000; jen = max(0, min(1, (mat - s["dasar"]) / -s["dasar"])); kasus.append(("bak kosong, tanah dan air luar", hs, (((gt - GW) * K0 + GW) * jen + gt * K0 * (1 - jen)) * hs, K0 * tn["beban_permukaan"], 1.6, "luar"))
+                elif tetangga is not None and tetangga["air"] is not None:
+                    hs = max(.3, (tetangga["air"] - s["dasar"] + s["td"] / 2) / 1000); kasus.append((f"bak kosong, {tetangga['nama'].lower()} penuh", hs, GW * hs, 0, 1.6, "luar"))
+                for n, H, q, w, f, muka in kasus:
+                    c = koef(L / 1000 / H); Mv = (c[0] * q) * H * H; Mvg = Mv + c[1] * w * H * H; Mh = c[2] * q * H * H; Mhg = Mh + c[3] * w * H * H; Mt = c[4] * q * H * H; Mtg = Mt + c[5] * w * H * H
+                    V = f * ((c[6] * q + c[7] * w) * H - (q + w) * (s["td"] / 2 + s["t"] - 57) / 1000)      # geser di jarak d dari muka pelat
+                    sta = 0 if muka == "dalam" else 1       # gempa tidak dipakai untuk retak
+                    Muv = max(f * Mv, 1.2 * Mvg) if not sta else f * Mvg; Muh = max(f * Mh, 1.2 * Mhg) if not sta else f * Mhg
+                    pv = next((x for x in PILIH if periksa(x, Mvg if sta else Mv, Muv, s["t"], 50, st)["ok"]), None); Mut = max(f * Mt, 1.2 * Mtg) if not sta else f * Mtg; L_ = _pakai_l(s)
+                    # sudut dibantu batang L D13-150, tengah bentang hanya batang mendatar
+                    ph = next((x for x in PILIH if not x[2] and periksa(x, Mtg if sta else Mt, Mut, s["t"], 63, st)["ok"] and periksa((x[0], x[1] / 2, 0) if L_ else x, Mhg if sta else Mh, Muh, s["t"], 63, st)["ok"]), None)
+                    vc = .75 * .17 * math.sqrt(st["fc"]) * (s["t"] - 57); ok = bool(pv and ph and V <= vc); cek = periksa(pv or PILIH[-1], Mvg if sta else Mv, Muv, s["t"], 50, st)
+                    b(k, f"{s['nama']} {dict(b='barat', t='timur', s='selatan', u='utara')[sisi]}, {n}", f"tegak {nama(pv) if pv else 'tidak cukup'}, mendatar {nama(ph) if ph else 'tidak cukup'}", "", f"Mu {Muv:.1f} dan {Muh:.1f} kNm/m, geser {V:.0f} dari {vc:.0f} kN/m, retak {cek['retak']:.2f} mm", "retak <= 0,25 mm", ok)
+                    kunci = (s["id"], sisi, muka); lama = disain.get(kunci, (PILIH[0], PILIH[0])); disain[kunci] = (max(lama[0], pv or PILIH[-1], key=luas), max(lama[1], ph or PILIH[-1], key=luas))
+        # ---- pelat dasar
+        pelat = {}; k = "Pelat dasar"
+        for s in sel:
+            Lp, Lj = sorted(((s["x1"] - s["x0"] + s["t"]) / 1000, (s["y1"] - s["y0"] + s["t"]) / 1000)); ha = ((s["air"] or 0) - s["dasar"]) / 1000
+            qu = max(0, GW * (mat - s["dasar"] + s["td"]) / 1000 - 24 * s["td"] / 1000); ql = max(0, tek - GW * ha * .5 - 24 * s["td"] / 1000); cm = min(.125, .0823 + .02 * (Lj / Lp - 1))
+            # momen lapangan (gaya angkat, serat atas) dan momen jepit dinding (serat bawah); dinding menyalurkan momen kakinya
+            mw = max((koef(((s["y1"] - s["y0"]) + s["t"]) / 1000 / ha)[0], koef(((s["x1"] - s["x0"]) + s["t"]) / 1000 / ha)[0])) * GW * ha ** 3 if ha > 0 else 0
+            Ma, Mb = cm * qu * Lp ** 2 + mw * .5, max(cm * ql * Lp ** 2 * .7, mw)
+            pa = next((x for x in PILIH if periksa(x, Ma, 1.6 * Ma, s["td"], 50, st)["ok"]), None); pb = next((x for x in PILIH if periksa(x, Mb, 1.6 * Mb, s["td"], 50, st)["ok"]), None)
+            b(k, s["nama"], f"atas {nama(pa) if pa else 'tidak cukup'}, bawah {nama(pb) if pb else 'tidak cukup'}", "", f"Momen {Ma:.1f} dan {Mb:.1f} kNm/m, bentang pendek {Lp:.2f} m, tebal {s['td']:.0f} mm", "", bool(pa and pb)); m = (13, 150, 0) if s["td"] >= 250 else (10, 150, 0)
+            pelat[s["id"]] = (max(pa or PILIH[-1], m, key=luas), max(pb or PILIH[-1], m, key=luas))
+        k = "Pelat tutup"
+        for n, q in M.beton.items():
+            if q["kelas"] != "tutup" or n.startswith("Bibir") or q.get("lepas"): continue
+            x0, x1, y0, y1, z0, z1 = q["tambahan"][0]; l = min(x1 - x0, y1 - y0) / 1000 + .1; t = z1 - z0; Mo = (24 * t / 1000 * 1.2 + 5 * 1.6) * l * l / 8; ck = periksa((10, 150, 0), Mo / 1.4, Mo, t, 40, st); b(k, n, "D10-150 dua arah", "", f"Mu {Mo:.1f} dari {ck['phiMn']:.1f} kNm/m, bentang {l:.2f} m, beban 5 kPa", "", ck["phiMn"] >= Mo)
+    lepas, a2, t2 = tangki.struktur(p, M, b, st, periksa, PILIH, luas); fs, tek = min(fs, a2), max(tek, t2)
+    T = _tulangan(M, disain, pelat, st, lepas); bbs = _bbs(T["batang"]); kg = sum(x["berat"] for x in bbs); k = "Ringkasan"
+    b(k, "Berat besi", kg, "kg", "Dari bar bending schedule, belum sisa potongan"); b(k, "Rasio besi", kg / max(.01, sum(vb.values())), "kg/m3")
+    if sel: b(k, "Waterstop", T["waterstop"], "m", "Kaki semua dinding kedap")
+    return dict(baris=B, batang=T["batang"], bbs=bbs, waterstop=T["waterstop"], volume=vb, kg=kg, aman_angkat=fs, tekanan=tek, disain=disain, pelat=pelat, tapak=A, terdalam=terdalam, berat=berat, angkat=angkat)
 
 
 def _pakai_l(s): return s["atas"] - s["dasar"] >= 2600 and min(s["x1"] - s["x0"], s["y1"] - s["y0"]) >= 1500
@@ -119,7 +123,7 @@ def _potong(iv, lub):
     return iv
 
 
-def _tulangan(M, dis, pel, st):
+def _tulangan(M, dis, pel, st, lepas=()):
     out = []; ws = 0.0
     def bar(el, d, s, pts):
         pts = [[round(float(q), 1) for q in p] for p in pts]; pj = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
@@ -132,10 +136,12 @@ def _tulangan(M, dis, pel, st):
             if i == 0 and h0: p.insert(0, h0)
             if i == n - 1 and h1: p.append(h1)
             bar(el, d, s, p)
+    sel = [s for s in M.sel if tangki.beton(s)]
+    for q in lepas: bar(*q)
     slv = M.jar.selongsong if hasattr(M, "jar") else []
     # ---- jalur dinding: gabungkan dinding yang berimpit
     jalur = {}
-    for s in M.sel:
+    for s in sel:
         t = s["t"]
         for sisi, ax, lo, hi, a0, a1 in (("s", 0, s["y0"] - t, s["y0"], s["x0"] - t, s["x1"] + t), ("u", 0, s["y1"], s["y1"] + t, s["x0"] - t, s["x1"] + t), ("b", 1, s["x0"] - t, s["x0"], s["y0"] - t, s["y1"] + t), ("t", 1, s["x1"], s["x1"] + t, s["y0"] - t, s["y1"] + t)):
             jalur.setdefault((ax, lo, hi), []).append(dict(sel=s, sisi=sisi, a0=a0, a1=a1, zb=s["dasar"], zt=s["atas"], td=s["td"]))
@@ -175,14 +181,14 @@ def _tulangan(M, dis, pel, st):
                 for th in (lo + 75, hi - 75):
                     for q in (-1, 1): bar("Tepi selongsong 6 inci", 13, 0, [p3(c + q * (od / 2 + 32), th, z - 600), p3(c + q * (od / 2 + 32), th, z + min(600, max(150, sg[0]["zt"] - 50 - z)))]); bar("Tepi selongsong 6 inci", 13, 0, [p3(c - 700, th, z + q * (od / 2 + 32)), p3(c + 700, th, z + q * (od / 2 + 32))])
     # ---- L sudut di sisi dalam tiap bak yang tinggi
-    for s in M.sel:
+    for s in sel:
         if not _pakai_l(s): continue
         for x, y, dx, dy in ((s["x0"], s["y0"], 1, 1), (s["x1"], s["y0"], -1, 1), (s["x0"], s["y1"], 1, -1), (s["x1"], s["y1"], -1, -1)):
             o = 50 + 13 + 7
             for z in _pos(s["dasar"] + 135, s["atas"] - 145, 150): bar("L sudut dinding", 13, 150, [[x + dx * 730, y - dy * o, z], [x - dx * o, y - dy * o, z], [x - dx * o, y + dy * 730, z]])
     # ---- pelat dasar per elevasi
-    for z in sorted({s["dasar"] for s in M.sel}):
-        ss = [s for s in M.sel if s["dasar"] == z]; dl = [s for s in M.sel if s["dasar"] < z]; td = ss[0]["td"]; kt = lambda s: (s["x0"] - s["t"], s["x1"] + s["t"], s["y0"] - s["t"], s["y1"] + s["t"])
+    for z in sorted({s["dasar"] for s in sel}):
+        ss = [s for s in sel if s["dasar"] == z]; dl = [s for s in sel if s["dasar"] < z]; td = ss[0]["td"]; kt = lambda s: (s["x0"] - s["t"], s["x1"] + s["t"], s["y0"] - s["t"], s["y1"] + s["t"])
         for ar in (0, 1):
             i, j = (0, 2) if ar == 0 else (2, 0); lo, hi = min(kt(s)[j] for s in ss), max(kt(s)[j + 1] for s in ss)
             for lap in ("atas", "bawah"):
@@ -199,12 +205,12 @@ def _tulangan(M, dis, pel, st):
         x0, x1, y0, y1, z0, z1 = q["tambahan"][0]; kl = q["kelas"]
         if kl == "sekat":
             ax = 0 if x1 - x0 > y1 - y0 else 1; a0, a1 = (x0, x1) if ax == 0 else (y0, y1); tm = (y0 + y1) / 2 if ax == 0 else (x0 + x1) / 2; p3 = (lambda a, t, z: [a, t, z]) if ax == 0 else (lambda a, t, z: [t, a, z]); d = 13 if "pra-sed" in n else 10
-            alas = any(abs(s["dasar"] - z0) < 1 for s in M.sel)
+            alas = any(abs(s["dasar"] - z0) < 1 for s in sel)
             for i, x in enumerate(_pos(a0 + 75, a1 - 75, 150)): bar("Sekat", d, 150, ([p3(x, tm + (300 if i % 2 else -300), z0 - 160)] if alas else []) + [p3(x, tm, z0 - 160 if alas else z0 + 50), p3(x, tm, z1 - 50)])
             for z in _pos(z0 + 60, z1 - 70, 150): bar("Sekat", d, 150, [p3(a0 - 150, tm + d, z), p3(a1 + 150, tm + d, z)])
             if not alas:
                 for o in (-25, 25): bar("Tepi lubang", 13, 0, [p3(a0 - 150, tm + o, z0 + 57), p3(a1 + 150, tm + o, z0 + 57)])
-        elif kl == "tutup" and not n.startswith("Bibir"):
+        elif kl == "tutup" and not n.startswith("Bibir") and not q.get("lepas"):
             hl = q["lubang"]
             for x in _pos(x0 + 75, x1 - 75, 150):
                 for u, v in _potong([[y0 - 150, y1 + 150]], [(h[2] - 40, h[3] + 40) for h in hl if h[0] - 40 < x < h[1] + 40]): bar("Pelat tutup", 10, 150, [[x, u, z0 + 45], [x, v, z0 + 45]])

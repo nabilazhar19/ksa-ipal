@@ -10,6 +10,7 @@ Tulis hanya bagian yang berbeda dari bawaan. Ukuran bak dan pipa dalam mm, eleva
 | `limbah.mutu` | `BOD COD TSS NH3 minyak alkalinitas coliform suhu pH`, dan parameter lain yang punya batas, misalnya `"fenol": 2` |
 | `limbah.hasil_lab`, `proses_asal`, `racun`, `racun_ditangani` | Wajib untuk non-domestik. `racun` daftar nama bahan |
 | `debit` | `m3_hari` atau `orang` + `liter_orang_hari`; `pola`: `belum tahu`, `3shift`, `2shift`, `kantor`, `hunian`, `rata`; `pola_jam`: 24 angka; `jam_umpan`: 20 |
+| `debit.jumlah_unit` | Berapa IPAL kembar di proyek ini. Dipakai membandingkan dengan satu IPAL gabungan |
 | `buangan.tujuan` | `drainase`, `irigasi`, `badan air` |
 | `baku_mutu_khusus` | `{"batas": {"BOD": 75, "COD": 200}, "sumber": "nama peraturan atau izin"}`. Selalu mengalahkan bawaan |
 | `lahan` | `panjang`, `lebar` (m), `catatan` |
@@ -20,6 +21,9 @@ Tulis hanya bagian yang berbeda dari bawaan. Ukuran bak dan pipa dalam mm, eleva
 | `ukuran` | Memaksa ukuran susunan bawaan: `lebar`, `gt`, `sed`, `presed`, `anaerob`, `aerob` (mm), `debit_umpan` (m³/jam) |
 | `struktur` | `fc`, `fy`, `t_dinding`, `t_sekat`, `t_dasar`, `t_tutup` |
 | `susunan`, `tambahan` | Lihat `bentuk-bebas.md` |
+| `tangki` | Pelat dudukan dan angkur tangki FRP atau baja, lihat `bentuk-bebas.md` |
+| `pilihan` | Batasan `ipal pilih` dan `alasan`, lihat `opsi.md` |
+| `opsi`, `opsi_dicek` | Pilihan yang lebih efektif dan tanggal risetnya, lihat `opsi.md` |
 | `rab` | `persen_umum_untung`, `ppn`, `file_harga` |
 | `kop` | Lihat `gambar-kerja.md` |
 | `gambar` | `tanpa`: nomor lembar yang dibuang; `potongan`: `[{"sumbu": "x", "posisi": 2500}]`; `detail`: `[{"judul": "Boks pembagi", "kotak": [x0,x1,y0,y1,z0,z1]}]` |
