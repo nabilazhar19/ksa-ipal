@@ -102,14 +102,20 @@ class Kerja:
         T, contoh, L, r = self.total(); f = rab.tulis_xlsx(L, self.P.nama_file("RAB dan BQ", ".xlsx"), (f"Revisi {self.p['revisi']:02d}", self.info()["tanggal"])); self.lapor(r["peringatan"]); print(f"  total {T:,.0f}".replace(",", ".") + (" (HARGA CONTOH, belum boleh dipakai menawar)" if contoh else "")); return [f]
     def struktur(self):
         from ipal import ekspor
-        self.lapor([f"{b['uraian']}: {b['nilai']} {b['satuan']}, batas {b['batas']}" for b in self.S["baris"] if b["status"] == "PERIKSA"]); return [ekspor.laporan_struktur(self.p, self.M, self.S, self.P.judul, self.P.nama_file("Laporan struktur", ".pdf"))]
+        self.lapor([f"{b['uraian']}: {b['nilai']} {b['satuan']}, batas {b['batas']}" for b in self.S["baris"] if b["status"] == "PERIKSA"]); lain = []
+        for q in self.p.get("bak_lain", []): k = Kerja(os.path.join(self.P.folder, q["folder"])); lain.append((q["nama"], q.get("keterangan", ""), k.M, k.S)); self.lapor([f"{q['nama']}, {b['uraian']}" for b in k.S["baris"] if b["status"] == "PERIKSA"])
+        return [ekspor.laporan_struktur(self.p, self.M, self.S, self.P.judul, self.P.nama_file("Laporan struktur", ".pdf"), lain, self.p.get("catatan_struktur", []))]
     def set_gambar(self):
+        if self.p["letak"]["putar"]:      # susunan yang diputar masih memakai format gambar 1.0
+            from ipal.lama import gambar
+            from PIL import Image
+            f = self.png_iso(); w, t = Image.open(f).size; return gambar.Set(self.p, self.h, self.M, self.S, self.P.judul, (f, t / w))
         from ipal import gambar
         return gambar.Set(self.p, self.h, self.M, self.S, self.P.judul)
     def gambar(self, hanya=None):
-        from ipal import kanvas
+        if self.p["letak"]["putar"]: from ipal.lama import kanvas
+        else: from ipal import kanvas
         if not self.p["kop"]["sudah_ditanya"]: raise SystemExit("KOP belum ditanyakan ke user. Tanya enam hal di references/gambar-kerja.md, isi bagian kop, lalu kop.sudah_ditanya = true.")
-        if self.p["letak"]["putar"]: raise SystemExit("Gambar kerja belum mendukung susunan yang diputar (letak.putar = 180). Hasil gerbang 2 sampai 4 tetap bisa dibuat.")
         L, log = self.set_gambar().buat(hanya); self.lapor(log); self.lembar = L
         if hanya: return [kanvas.tulis_pdf(L, self.P.path("_kerja", "gambar-sebagian.pdf"), self.P.judul)]
         return [kanvas.tulis_pdf(L, self.P.nama_file("Gambar kerja", ".pdf"), self.P.judul), kanvas.tulis_json(L, self.P.path("_kerja", "gambar.json"))]
