@@ -13,4 +13,11 @@ Kalau PERIKSA:
 - Dinding: tebalkan `t_dinding`, pendekkan bentang dengan sekat, kurangi kedalaman.
 - Tekanan tanah: perbaikan tanah atau tiang. Ini keputusan ahli, bukan program.
 
+## Tangki FRP dan baja
+Program menghitung gaya angkat saat tangki kosong (angka aman minimal 1,2), tekanan ke tanah saat penuh, tebal dan tulangan pelat dudukan, jumlah dan gaya angkur, serta ukuran awal dinding dan rusuk. Tegangan izin yang dipakai 14 MPa untuk FRP dan 140 MPa untuk baja.
+- Ukuran dinding itu syarat pesanan, bukan hitungan pabrik. Minta gambar, hitungan, uji bahan, uji bocor 24 jam, dan garansi dari pabriknya.
+- Angkat gagal: lebarkan atau tebalkan pelat dudukan, tambah pelat tutup, atau kurangi kedalaman.
+- Tangki tidak boleh dilewati kendaraan tanpa pelat beton yang dihitung khusus.
+- Urutan aman: pelat dudukan, pasang angkur, isi air, baru diurug. Jangan dikuras saat air tanah tinggi.
+
 Yang selalu disampaikan: bak kosong yang belum menyatu paling rawan terangkat, jadi pompa pengering galian tidak boleh berhenti sebelum semua dinding tersambung. Sondir sebelum cor. Galian dalam dekat bangunan butuh penahan tanah. Program tidak menghitung gempa rinci, penurunan, atau penahan galian.

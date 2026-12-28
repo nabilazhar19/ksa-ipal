@@ -6,6 +6,7 @@ from shapely.geometry import box, Polygon
 from shapely.ops import unary_union
 from shapely import affinity
 from . import pandang as V
+from .gambar_tk import nama_dinding
 from .kanvas import WARNA_DASAR, ISI, PUTIH, TINGGI, besar, lebar_teks, peil
 
 Y = lambda t: TINGGI - t
@@ -164,7 +165,7 @@ class Detail:
         t0 = max(yb + 22, 135)
         for a, c, ww, x, j in (("selatan", yc, w[1], 66, "POTONGAN MEMANJANG"), ("timur", xc, w[2], 252, "POTONGAN MELINTANG")):
             g = self.jendela(l, a, c, ww, x, t0, n, 9000, buang=("akses", "kanopi")); yb = t0 + H / n; xr = x + (ww[2] - ww[0]) / n; k = 0 if a == "selatan" else 1; r = self.lihat(a, c); m = [box(*ww)]; r = {q: [(z.intersection(m[0]), *o) for z, *o in r[q] if z.intersects(m[0])] for q in ("potong", "belakang")}; r = {q: [z for z in r[q] if z[0].area > 100] for q in r}
-            L = [(*g(ww[2] - t / 2, (s["dasar"] + s["atas"]) / 2 - 300), f"DINDING BETON {cm(t)} CM"), (*g(ww[2] - t - 250, s["dasar"] - td / 2), f"PELAT DASAR BETON\n{cm(td)} CM"), (*g(ww[2] - t - 250, s["dasar"] - td - 25), "LANTAI KERJA 5 CM")] + self.sebutan(r, g, tanpa=("Railing", "Tangga", "Kanopi", "Dudukan")); l.label_tepi(L, (0, Y(yb + 4), xr + 4, Y(t0)), "r", lebar=32)
+            L = [(*g(ww[2] - t / 2, (s["dasar"] + s["atas"]) / 2 - 300), nama_dinding(s)), (*g(ww[2] - t - 250, s["dasar"] - td / 2), f"PELAT DASAR BETON\n{cm(td)} CM"), (*g(ww[2] - t - 250, s["dasar"] - td - 25), "LANTAI KERJA 5 CM")] + self.sebutan(r, g, tanpa=("Railing", "Tangga", "Kanopi", "Dudukan")); l.label_tepi(L, (0, Y(yb + 4), xr + 4, Y(t0)), "r", lebar=32)
             if s["air"] is not None: self.ma(l, g, ww[0] + t + 120, s["air"])
             self.ukur(l, g, "x", [ww[0], ww[0] + t, ww[2] - t, ww[2]] + v(k), yb + 5); self.ukur(l, g, "y", [s["dasar"] - td, s["dasar"], s["atas"]] + ([s["air"]] if s["air"] is not None else []), x - 6); l.judul_gambar(x if k else 18.9, Y(min(yb + 15, 280)), j, f"1 : {n}")
         B = [["UKURAN DALAM", f"{lx:.0f} X {ly:.0f} MM"], ["LANTAI", peil(s["dasar"])], ["BIBIR ATAS", peil(s["atas"])]] + ([["MUKA AIR", peil(s["air"])], ["DALAM AIR", f"{s['air'] - s['dasar']:.0f} MM"], ["ISI KOTOR SAMPAI MUKA AIR", f"{lx * ly * (s['air'] - s['dasar']) / 1e9:.1f} m³".replace(".", ",")]] if s["air"] is not None else []) + [["TEBAL DINDING, PELAT DASAR", f"{t:.0f}, {td:.0f} MM"]]

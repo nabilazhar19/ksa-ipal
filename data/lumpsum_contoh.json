@@ -39,5 +39,15 @@
 "Gambar terlaksana, buku panduan, dan pelatihan operator",
 "ls",
 5000000
+],
+"kirim_tangki": [
+"Kirim dan turunkan tangki dengan crane",
+"ls",
+6000000
+],
+"uji_tangki": [
+"Uji isi air tangki 24 jam sebelum diurug",
+"ls",
+1000000
 ]
 }

@@ -1,9 +1,9 @@
 """Model data ke JSON untuk SketchUp, tulangan ke batang 3D, dan laporan struktur."""
-import html, json
+import json
 from . import VERSI
 from .tata import TAG, WARNA, TEMBUS
 from .geo import tabung, jarak
-from .outline import GAYA, _k, _tabel, _v
+from . import tangki
 
 _r = lambda f: [[round(float(c), 2) for c in p] for p in f]
 
@@ -46,13 +46,11 @@ def adegan(M):
 
 
 def laporan_struktur(p, M, S, judul, file):
-    e = html.escape; o = [f"<h1>{e(judul)}</h1><p class=r>Laporan struktur, revisi {p['revisi']:02d}</p>"]; w = o.append; t = p["tanah"]; st = p["struktur"]; ya = lambda s: f"<span class={'ok' if s == 'OK' else 'no'}>{'Aman' if s == 'OK' else 'Periksa'}</span>" if s else ""
-    w("<div class=pr><p>Baca ini dulu</p><p>Hitungan ini untuk desain awal. Ahli struktur bersertifikat wajib memeriksa dan menandatanganinya sebelum dibangun." + ("" if t["ada_sondir"] else " Data tanah masih asumsi, jadi hasil sondir bisa mengubah tebal pelat dan cara angkur.") + "</p></div>")
-    w("<h2>Data yang dipakai</h2>" + _tabel(["Data", "Nilai"], [["Mutu beton", f"fc' {st['fc']} MPa"], ["Mutu baja ulir", f"fy {st['fy']} MPa"], ["Berat tanah", f"{_v(t['berat'])} kN/m³"], ["Sudut geser tanah", f"{t['phi']}°"], ["Muka air tanah", f"{_v(t['muka_air_tanah'])} m dari muka tanah"], ["Daya dukung izin", f"{t['izin_kpa']} kPa"], ["Beban di muka tanah", f"{t['beban_permukaan']} kPa"], ["Faktor beban", "Air 1,4 dan tanah 1,6"]]))
-    kel = {}
-    for b in S["baris"]: kel.setdefault(b["kelompok"], []).append(b)
-    w("<h2>Hitungan</h2>")
-    for n, B in kel.items(): w(f"<h3>{e(n)}</h3>" + _tabel(["Uraian", "Nilai", "Cara hitung", "Batas", ""], [[e(b["uraian"]), f"{_v(b['nilai'])} {e(_k(b['satuan']))}", e(_k(b["cara"])), e(_k(b["batas"])), ya(b["status"])] for b in B], (1,)))
-    w("<h2>Urutan kerja yang menentukan keamanan</h2><ol><li>Sondir, lalu cocokkan daya dukung dan muka air tanah dengan data di atas.</li><li>Pompa pengering galian jalan terus sampai semua dinding tersambung dan beton cukup umur. Bak kosong yang berdiri sendiri bisa terangkat.</li><li>Pasang waterstop di semua sambungan pelat dasar dan dinding, lalu pasang selongsong pipa sebelum cor.</li><li>Uji rembes: isi air penuh 3 hari sebelum diurug dan sebelum dilapis.</li></ol>")
-    with open(file, "w", encoding="utf-8") as f: f.write(f"<!DOCTYPE html><html lang=id><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{e(judul)} - Struktur</title><style>{GAYA}</style></head><body><main>" + "\n".join(o) + "</main></body></html>")
-    return file
+    from .laporan import Laporan, v
+    t = p["tanah"]; st = p["struktur"]; l = Laporan(judul, f"Laporan struktur, revisi {p['revisi']:02d}"); tk = bool(M.tangki)
+    l.catatan("Baca ini dulu", "Hitungan ini untuk desain awal. Ahli struktur bersertifikat wajib memeriksa dan menandatanganinya sebelum dibangun." + (" Dinding dan rusuk tangki di sini ukuran awal, pabrik tangki wajib mengeluarkan hitungannya sendiri." if tk else "") + ("" if t["ada_sondir"] else " Data tanah masih asumsi, jadi hasil sondir bisa mengubah tebal pelat dan cara angkur."))
+    l.h2("Data yang dipakai"); l.tabel(["Data", "Nilai"], [["Mutu beton", f"fc' {st['fc']} MPa"], ["Mutu baja ulir", f"fy {st['fy']} MPa"], ["Berat tanah", f"{v(t['berat'])} kN/m³"], ["Sudut geser tanah", f"{t['phi']}°"], ["Muka air tanah", f"{v(float(t['muka_air_tanah']))} m dari muka tanah"], ["Daya dukung izin", f"{t['izin_kpa']} kPa"], ["Beban di muka tanah", f"{t['beban_permukaan']} kPa"], ["Faktor beban", "Air 1,4 dan tanah 1,6"]] + ([["Tegangan izin dinding tangki", ", ".join(f"{q['nama']} {q['izin']:g} MPa" for n, q in tangki.BAHAN.items() if any(T["u"]["bahan"] == n for T in M.tangki))]] if tk else []), (35, 75))
+    l.h2("Hitungan"); l.hitungan(S["baris"]); l.h2("Urutan kerja yang menentukan keamanan"); q = ["Sondir, lalu cocokkan daya dukung dan muka air tanah dengan data di atas."]
+    if any(tangki.beton(s) for s in M.sel): q += ["Pompa pengering galian jalan terus sampai semua dinding tersambung dan beton cukup umur. Bak kosong yang berdiri sendiri bisa terangkat.", "Pasang waterstop di semua sambungan pelat dasar dan dinding, lalu pasang selongsong pipa sebelum cor.", "Uji rembes: isi air penuh 3 hari sebelum diurug dan sebelum dilapis."]
+    if tk: q += ["Cor pelat dudukan rata air, tunggu cukup umur, lalu turunkan tangki di atas alas pasir atau karet tipis.", "Pasang semua angkur, isi air penuh, dan uji 24 jam. Galian tetap kering selama itu.", "Urug pasir tanpa batu tajam lapis demi lapis 30 cm di semua sisi, sambil muka air di dalam tangki dijaga lebih tinggi dari urugan.", "Jangan menguras tangki saat air tanah tinggi. Kalau harus, kuras satu ruang saja."]
+    l.daftar(q, True); return l.simpan(file)

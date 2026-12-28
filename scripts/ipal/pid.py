@@ -176,11 +176,24 @@ def _legenda(l, P, M):
 
 def _alir(P, p, h, M, KD):
     """diagram alir susunan bebas: bak berurutan dari kiri ke kanan, pipa bersebelahan langsung, sisanya lewat jalur di atas bak"""
-    l = P.l; n = len(M.sel); kol = 5 if n <= 10 else 7 if n <= 14 else math.ceil(n / 2); W = 332 / kol; w = W * .66; H = 36; X0 = 40; Y = (208, 122) if n > kol else (172,)
-    di = {s["id"]: i for i, s in enumerate(M.sel)}; pos = lambda i: (X0 + (i % kol) * W, Y[i // kol]); atas = {}; bawah = {}; slot = {}
+    l = P.l; ramai = max(s.get("lajur", 1) for s in M.sel) > 2; sel = [s for s in M.sel if not ramai or s.get("lajur", 1) == 1]; lain = {s["id"] for s in M.sel} - {s["id"] for s in sel} | {a["kode"] for a in M.alat if ramai and a.get("lajur", 1) > 1}; id_ = {s["id"] for s in M.sel}; N = [n for n in M.jar.net if n["dari"] not in lain and n["ke"] not in lain]
+    # alat di luar bak yang dilewati air (filter, pompa permeat, UV) ikut menjadi simpul di antara bak
+    simpul = [("bak", s) for s in sel]; keluar = {n["dari"] for n in N}
+    for q in N:
+        k = q["ke"]
+        if k and k in keluar and k not in id_ and k not in [v[1]["kode"] for v in simpul if v[0] == "alat"]:
+            al = next((a for a in M.alat if a["kode"] == k or a["nama"].lower().startswith(k.lower())), dict(kode=k, nama=k)); i = next((i for i, v in enumerate(simpul) if v[1].get("id", v[1].get("kode")) == q["dari"]), len(simpul) - 1); simpul.insert(i + 1, ("alat", dict(al, kode=k, tulis=al["kode"])))
+    n = len(simpul); kol = 5 if n <= 10 else 7 if n <= 14 else math.ceil(n / 2); W = 332 / kol; w = W * .66; H = 36; X0 = 40; Y = (208, 122) if n > kol else (172,)
+    di = {v[1]["id"] if v[0] == "bak" else v[1]["kode"]: i for i, v in enumerate(simpul)}; luar = {i for i, v in enumerate(simpul) if v[0] == "alat"}; pos = lambda i: (X0 + (i % kol) * W, Y[i // kol]); atas = {}; bawah = {}; slot = {}
     def tepi(i):
-        k = slot[i] = slot.get(i, -1) + 1; x, _ = pos(i); return x + 2.2 + (k // 2) * 2.6 if k % 2 == 0 else x + w - 2.2 - (k // 2) * 2.6
-    for i, s in enumerate(M.sel):
+        k = slot[i] = slot.get(i, -1) + 1; x, _ = pos(i)
+        if i in luar: return x + w / 2 + (k // 2 + 1) * (2.2 if k % 2 else -2.2)
+        return x + 2.2 + (k // 2) * 2.6 if k % 2 == 0 else x + w - 2.2 - (k // 2) * 2.6
+    for i in luar:
+        x, y = pos(i); a = simpul[i][1]; pm = "pompa" in a["nama"].lower(); P.alat(x + w / 2, y + H * .74 if pm else y + 6, "pompa" if pm else "tabung", "", r=4 if pm else 6.5); l.teks(x + w / 2, y - 4, a["tulis"], 2.2, "tengah", True); [l.teks(x + w / 2, y - 7.4 - j * 2.9, t, 1.75, "tengah") for j, t in enumerate(bungkus(a["nama"], 1.75, w + 14))]
+    if lain: l.teks(18, 262, f"GAMBAR INI JALUR 1. {max(s.get('lajur', 1) for s in M.sel) - 1} JALUR LAIN SAMA PERSIS, KATUPNYA DI LEMBAR PL-0101A.", 1.9, tebal=True)
+    for i, (jenis_, s) in enumerate(simpul):
+        if jenis_ != "bak": continue
         x, y = pos(i); v = h["vol"].get(s["id"]); P.bak(x, y, w, H, f"{KD.get(s['id'], '')}|{s['nama']}", f"{_f(v)} m³" if v else "", .8 if s["air"] is not None else .02)
         if any(b["nama"] == f"Media sarang tawon {s['nama'].lower()}" for b in M.benda):
             a, b = x + .6, x + w - .6; an = "naer" in s["nama"].lower(); l.garis([(a, y + 10), (b, y + 10), (b, y + 21), (a, y + 21)], "arsir", (130, 136, 150), isi=(219, 214, 226) if an else (205, 222, 232), tutup=True, lapis="HATCH"); [l.garis([(a + (b - a) * j / 14, y + 10), (a + (b - a) * j / 14, y + 21)], "arsir", (130, 136, 150), lapis="HATCH") for j in range(1, 14)]; l.garis([(a, y + 15.5), (b, y + 15.5)], "arsir", (110, 116, 130), lapis="HATCH"); l.teks(x + w / 2, y + 22.4, "SARANG TAWON", 1.5, "tengah", latar=True)
@@ -190,18 +203,19 @@ def _alir(P, p, h, M, KD):
             if s["x0"] < c[0] < s["x1"] and s["y0"] < c[1] < s["y1"]: dalam.append(a)
         for j, a in enumerate([a for a in dalam if "diffuser" not in a["nama"].lower()][:2]): P.alat(x + 7 + j * 16, y + 4.4, "pompa" if "pompa" in a["nama"].lower() else "mixer", "", r=2.8); l.teks(x + 10.6 + j * 16, y + 3.7, a["kode"], 1.7)
     for q, ks in katup_per_jalur(M):
+        if not any(q is v for v in N): continue
         A, B = di.get(q["dari"]), di.get(q["ke"]); t = q["tag"] if q["tag"] in WP else "vent"; ks = [k["kode"] for k in ks if k["kode"]]; uk = UK.get(q["od"], f"{q['od']} mm")
         def taruh(tetap, a, b, tegak=False):
             for j, k in enumerate(ks): z = a + (b - a) * (j + 1) / (len(ks) + 1); P.katup(k, *((tetap, z) if tegak else (z, tetap)), tegak)
         if t == "udara" and B is not None:
-            x, y = pos(B); k = bawah[B] = bawah.get(B, -1) + 1; X = x + w * .62 + k * 7; P.pipa(t, (X, y + H + 10), (X, y + 3.4), panah=False); P.pipa(t, (x + 4, y + 3.4), (x + w - 4, y + 3.4), panah=False); [l.garis([(x + 7 + (w - 14) * j / 4 + 1.6 * math.cos(m * math.pi / 6), y + 4.4 + .5 * math.sin(m * math.pi / 6)) for m in range(12)], .13, WARNA_DASAR, isi=(150, 160, 168), tutup=True, lapis="HATCH") for j in range(5)] if not k else None; l.teks(X, y + H + 11, f"{q['dari'] or 'Blower'}, {uk}", 1.6, "tengah"); taruh(X, y + H - 4, y + H + 9, True)
-        elif A is not None and B == A + 1 and A // kol == B // kol and len(ks) <= 2:
-            (xa, y), (xb, _) = pos(A), pos(B); m = slot[("c", A)] = slot.get(("c", A), -1) + 1; Z = y + H * .74 - m * 7; P.pipa(t, (xa + w - 2, Z), (xb + 3, Z), uk=(xa + w + 1, Z - 3, uk)); taruh(Z, xa + w, xb)
+            x, y = pos(B); k = bawah[B] = bawah.get(B, -1) + 1; X = x + w * .62 + k * 7; hb = max(10, 5 + len(ks) * 3.6); P.pipa(t, (X, y + H + hb), (X, y + 3.4), panah=False); P.pipa(t, (x + 4, y + 3.4), (x + w - 4, y + 3.4), panah=False); [l.garis([(x + 7 + (w - 14) * j / 4 + 1.6 * math.cos(m * math.pi / 6), y + 4.4 + .5 * math.sin(m * math.pi / 6)) for m in range(12)], .13, WARNA_DASAR, isi=(150, 160, 168), tutup=True, lapis="HATCH") for j in range(5)] if not k else None; P.alat(X, y + H + hb + 2.6, "blower", "", r=2.6); l.teks(X + 4, y + H + hb + 1.9, f"{q['dari'] or 'Blower'}, {uk}", 1.6, latar=True); taruh(X, y + H - 2, y + H + hb, True)
+        elif A is not None and B == A + 1 and A // kol == B // kol and len(ks) <= (4 if A in luar or B in luar else 2):
+            (xa, y), (xb, _) = pos(A), pos(B); m = slot[("c", A)] = slot.get(("c", A), -1) + 1; Z = y + H * .74 - m * 7; P.pipa(t, (xa + (w / 2 + 6.5 if A in luar else w - 2), Z), (xb + (w / 2 - 6.5 if B in luar else 3), Z), uk=(xa + w + 1, Z - 3, uk)); taruh(Z, xa + (w / 2 + 6 if A in luar else w), xb + (w / 2 - 6 if B in luar else 0))
         elif A is not None and B is not None:
             xa, xb = tepi(A), tepi(B); ra, rb = Y[A // kol], Y[B // kol]; ka = atas[ra] = atas.get(ra, -1) + 1; Z = ra + H + 13 + ka * 7
             if ra == rb: P.pipa(t, (xa, ra + H * .7), (xa, Z), (xb, Z), (xb, ra + H * .7)); taruh(Z, min(xa, xb), max(xa, xb)); l.teks(min(xa, xb) + 1.4, Z + 1.2, uk, 1.6)
             else:
-                kb = atas[rb] = atas.get(rb, -1) + 1; zb = rb + H + 13 + kb * 7; mg = X0 + 332 - W + w + 8 + ka * 3; P.pipa(t, (xa, ra + H * .7), (xa, Z), (mg, Z), (mg, zb), (xb, zb), (xb, rb + H * .7)); l.teks(xb + 1.4, zb + 1.2, uk, 1.6)
+                kb = atas[rb] = atas.get(rb, -1) + 1; zb = rb + H + 13 + kb * 7; mg = min(X0 + 332 - W + w + 4 + ka * 2.5, 367 - .5 * ka); P.pipa(t, (xa, ra + H * .7), (xa, Z), (mg, Z), (mg, zb), (xb, zb), (xb, rb + H * .7)); l.teks(xb + 1.4, zb + 1.2, uk, 1.6)
                 if abs(mg - xa) > 12 * len(ks): taruh(Z, xa, mg)
                 else: taruh(zb, xb, mg)
         elif B is not None:
@@ -211,9 +225,21 @@ def _alir(P, p, h, M, KD):
         elif A is not None:
             x, y = pos(A)
             if A % kol == kol - 1 or A == n - 1: Z = y + H * .5; xx = min(x + w + 24, 366); P.pipa(t, (x + w - 2, Z), (xx, Z)); l.teks(x + w + 1.2, Z - 4.6, f"{q['ke'] or q['nama']}, {uk}"[:16], 1.6); taruh(Z, x + w, xx)
-            else: X = x + w * .8; P.pipa(t, (X, y + 4), (X, y - 18), uk=(X + 1.2, y - 17, (q["ke"] or q["nama"])[:18])); taruh(X, y - 14, y, True)
+            elif t == "vent": X = x + w * .84; P.pipa(t, (X, y + H * .9), (X, y + H + 16), uk=(X + 1.2, y + H + 14, (q["ke"] or q["nama"])[:18])); taruh(X, y + H, y + H + 14, True)
+            else: X = x + w + 6; P.pipa(t, (x + w - 2, y + H * .5), (X, y + H * .5), (X, y - 18), uk=(X + 1.2, y - 17, (q["ke"] or q["nama"])[:18])); taruh(X, y - 14, y, True)
+    # udara bersama dan pipa keluar bersama: satu jalur di model, beberapa bak di diagram
+    ud = {q["ke"] for q in N if q["tag"] == "udara"}; ub = next((q["dari"] for q in N if q["tag"] == "udara" and q["dari"]), "Blower"); air_ = {q["dari"] for q in N if q["tag"] in ("limbah", "filter")}
+    ASL = {s["id"]: s for s in p["tambahan"]["sel"]}; masuk = {q["ke"] for q in N if q["tag"] in ("limbah", "filter", "lumpur")}; pl = next((a["kode"] for a in M.alat if "lumpur" in a["nama"].lower()), "")
+    for i, (jenis_, s) in enumerate(simpul):
+        if jenis_ != "bak": continue
+        x, y = pos(i); fs = ASL.get(s["id"], {})
+        if fs.get("diffuser") and s["id"] not in ud:
+            X = x + w * .62; P.pipa("udara", (X, y + H + 7), (X, y + 3.4), panah=False); P.pipa("udara", (x + 4, y + 3.4), (x + w - 4, y + 3.4), panah=False); [l.garis([(x + 7 + (w - 14) * j / 4 + 1.6 * math.cos(m * math.pi / 6), y + 4.4 + .5 * math.sin(m * math.pi / 6)) for m in range(12)], .13, WARNA_DASAR, isi=(150, 160, 168), tutup=True, lapis="HATCH") for j in range(5)]; l.teks(X, y + H + 8, f"DARI {ub}", 1.6, "tengah")
+        if fs.get("fungsi") == "lumpur":
+            if s["id"] not in masuk: P.pipa("lumpur", (x + w / 2, y + H + 7), (x + w / 2, y + H * .7)); l.teks(x + w / 2, y + H + 8, f"LUMPUR LEBIH{' DARI ' + pl if pl else ''}", 1.6, "tengah")
+        elif s["id"] not in air_ and s["id"] in masuk: Z = y + H * .5; xx = min(x + w + 14, 366); P.pipa("limbah", (x + w - 2, Z), (xx, Z)); l.teks(min(x + w + 1.2, 351), Z - 3.4, "KE PIPA KELUAR", 1.45)
     bt = h["batas"]; yt = 100 if n > kol else 140; l.sub(18, yt, "MUTU AIR"); l.tabel(18, yt - 4, [("PARAMETER (mg/l)", 26, "kiri"), ("MASUK", 16, "tengah"), ("KELUAR (PERKIRAAN)", 28, "tengah"), ("BATAS", 14, "tengah")], [[k, _f(h["awal"][k], 0), _f(h["akhir"][k]), _f(bt[k], 0) if k in bt else "-"] for k in list(h["awal"])[:8]], 1.65)
-    l.sub(116, yt, "ALAT"); l.tabel(116, yt - 4, [("KODE", 16, "tengah"), ("ALAT", 62, "kiri"), ("SPESIFIKASI", 92, "kiri"), ("JML", 12, "tengah")], [[a["kode"], a["nama"], a["spek"], a["jumlah"]] for a in M.alat[:10]], 1.65); _legenda(l, P, M)
+    l.sub(116, yt, "ALAT"); l.tabel(116, yt - 4, [("KODE", 16, "tengah"), ("ALAT", 62, "kiri"), ("SPESIFIKASI", 92, "kiri"), ("JML", 12, "tengah")], [[a["kode"], a["nama"], a["spek"], a["jumlah"]] for a in M.alat[:15]], 1.65 if len(M.alat) <= 10 else 1.35); _legenda(l, P, M)
 
 
 def _unit_depan(p, h, KD):

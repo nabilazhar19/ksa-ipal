@@ -1,6 +1,6 @@
 ---
 name: ksa-ipal
-description: Rancang IPAL dari obrolan sampai gambar kerja dan RAB. Pakai saat user mau bikin, merevisi, atau menilai IPAL, misalnya "mau bikin ipal 30 m3/hari", termasuk limbah pabrik, klinik, dapur, atau laundry.
+description: Rancang IPAL atau STP apa pun dari obrolan sampai gambar kerja dan RAB, dengan rancangan paling efisien untuk proyek itu. Pakai saat user mau bikin, merevisi, atau menilai IPAL, misalnya "mau bikin ipal 30 m3/hari", termasuk tangki FRP, limbah pabrik, klinik, dapur, atau laundry.
 ---
 
 # ksa-ipal
@@ -9,7 +9,7 @@ Membawa user yang awam dari kalimat "mau bikin IPAL 30 m³/hari" sampai outline,
 
 Bagi tugasnya begini: **kamu** bertanya, menilai, memilih sistem, dan menyusun bentuk. **Program `ipal`** menghitung, menggambar, dan memeriksa. Jangan menghitung ulang atau menggambar manual sesuatu yang sudah dikerjakan program, dan jangan mengubah file di `Hasil/` langsung. Ubah `proyek.json`, lalu buat ulang.
 
-Susunan bak bawaan hanya titik awal. Desain mengikuti kasus user: bak, alat, pipa, dan urutannya boleh apa saja lewat susunan bebas.
+**Tugasmu memberi rancangan terbaik dan paling efisien untuk proyek ini, bukan mengisi template.** Bandingkan dulu dengan `ipal pilih`, riset yang belum dikenal program, dan beri tahu user setiap kali ada pilihan baru atau lebih efektif supaya dia bisa menimbang. Caranya di `references/opsi.md`. Bak, alat, pipa, bahan tangki, dan urutannya boleh apa saja lewat susunan bebas.
 
 ## 0. Siapkan program
 
@@ -47,7 +47,10 @@ Panduan ada di `references/` di folder program. Baca hanya yang dipakai di tahap
 - **Revisi lewat data.** Sebelum mengubah desain yang sudah dilihat user, jalankan `ipal revisi FOLDER --alasan "..."`. Lalu `ipal status` menunjukkan hasil yang harus dibuat ulang. Buat ulang semuanya, jangan sebagian.
 - **Nama file selalu memuat nomor revisi**, sudah otomatis. Saat mengirim file, buka dulu dan pastikan nomor revisi dan judulnya benar.
 - **Cek mandiri sebelum menunjukkan apa pun.** `ipal tahap` menjalankannya, lihat `references/cek-mandiri.md`. Yang gagal diperbaiki dulu, atau disampaikan ke user dengan jelas. Lihat juga gambarnya sendiri dengan mata.
-- **Harga contoh bukan harga.** Selama `rab.file_harga` kosong, sebut totalnya harga contoh dan jangan dipakai menawar.
+- **Harga contoh bukan harga.** Selama `rab.file_harga` kosong, sebut totalnya harga contoh dan jangan dipakai menawar. Untuk RAB, cari harga aslinya dengan sumber dan tanggal, lihat `references/rab.md`.
+- **Kabari pilihan yang lebih baik.** Kapan pun menemukan sistem, produk, aturan, atau cara yang lebih murah, lebih kecil, atau lebih aman, sampaikan di pesan dengan angka, risiko, dan sumbernya. User yang memutuskan.
+- **Selesaikan di perencanaan.** Yang bisa diriset atau dihitung sekarang dikerjakan sekarang, jangan dititipkan ke user. Alat dipilih sampai merek dan tipe yang kurvanya cocok.
+- **Dokumen untuk user berupa PDF**, dan Google Sheets atau Excel untuk RAB. Jangan memberi HTML kecuali diminta.
 
 ## 2. Pilih jalur
 
@@ -57,13 +60,15 @@ Panduan ada di `references/` di folder program. Baca hanya yang dipakai di tahap
 
 Kalau tercampur, sarankan memisahkan salurannya: domestik ke satu jalur, proses ke jalur lain. Biasanya lebih murah dan lebih aman untuk bakteri.
 
-Limbah B3, radioaktif, dan air proses yang tidak bisa diurai bakteri (BOD/COD di bawah 0,3) tidak boleh dipaksa ke sistem biologi. Jelaskan alasannya dan arahkan ke pengolahan kimia, pihak ketiga berizin, atau ahli.
+Limbah B3, radioaktif, dan air proses yang tidak bisa diurai bakteri (BOD/COD di bawah 0,3) tidak boleh dipaksa ke sistem biologi. Untuk yang sulit diurai, `ipal pilih` memakai jalur kimia. Limbah B3 dan radioaktif diarahkan ke pihak ketiga berizin dan ahli.
 
 ## 3. Lima gerbang
 
 ```
 ipal baru FOLDER --nama "IPAL ..." --debit 30      (atau --orang 200)
 ipal status FOLDER          gerbang, hasil basi, data yang kurang
+ipal pilih FOLDER           bandingkan rancangan untuk proyek ini, urut dari yang paling murah
+ipal susun FOLDER --pilih 1 pakai rancangan nomor itu, sesudahnya boleh diubah
 ipal hitung FOLDER          semua cek proses dan pipa, cepat, dipakai saat menyusun
 ipal tahap FOLDER 2         buat semua hasil satu gerbang, lalu cek mandiri
 ipal setujui FOLDER 2 --kata "oke lanjut"
@@ -73,10 +78,11 @@ ipal setujui FOLDER 2 --kata "oke lanjut"
 Baca `references/pertanyaan.md`. Yang wajib: jenis limbah, debit atau jumlah orang, tujuan buangan (drainase atau badan air, baku mutunya beda), lahan, elevasi pipa masuk, data tanah dan muka air tanah, listrik, budget, nama proyek. Minta foto atau sketsa lokasi kalau ada. Ulangi pemahamanmu dalam beberapa kalimat, sebutkan asumsinya, minta oke.
 
 ### Gerbang 2: outline dan P&ID
-1. Isi `proyek.json` (isinya di `references/data-proyek.md`), jalankan `ipal hitung` sampai tidak ada PERIKSA. Kalau tetap ada, ubah desain, bukan batasnya. Lihat `references/proses.md`.
-2. Pilih susunan. Susunan bawaan cocok untuk domestik sekitar 10 sampai 50 m³/hari. Di luar itu tawarkan sistem lain: di bawah 10 biasanya tangki pabrikan lebih murah, di atas 50 baku mutunya lebih ketat dan lebih baik dua jalur. Baca `references/sistem-lain.md`.
-3. **Selalu tawarkan paling sedikit satu alternatif yang menurutmu lebih baik** dari segi sistem, biaya, atau lahan untuk kasus ini, dan bilang terus terang kalau memang tidak ada.
-4. `ipal tahap FOLDER 2`. Tunjukkan outline dan P&ID, lalu tanya apa yang mau diubah.
+1. Isi `proyek.json` (isinya di `references/data-proyek.md`), termasuk lahan dan batasan dari user.
+2. Baca `references/opsi.md`. Jalankan `ipal pilih`, nilai hasilnya, lalu `ipal susun FOLDER --pilih N`. Rancangan yang dipakai tidak harus nomor 1, tapi alasannya ditulis di `pilihan.alasan`.
+3. Riset pilihan yang belum dikenal program dan peraturan terbarunya, tulis di `opsi` dan `opsi_dicek`. Tanpa ini gerbang 2 tidak bisa disetujui.
+4. Rapikan rancangannya untuk lokasi ini, lalu `ipal hitung` sampai tidak ada PERIKSA. Kalau tetap ada, ubah desain, bukan batasnya. Lihat `references/proses.md`.
+5. `ipal tahap FOLDER 2`. Tunjukkan outline dan P&ID, sebutkan rekomendasimu beserta pilihan lain dan selisih rupiahnya, lalu tanya apa yang mau diubah.
 
 ### Gerbang 3: model 3D dan RAB/BQ
 1. `ipal tahap FOLDER 3` membuat data model, pratinjau, dan RAB. Lihat pratinjaunya dulu.
@@ -100,7 +106,9 @@ Baca `references/gambar-kerja.md`.
 
 ## 4. Bentuk bebas
 
-Kalau susunan bawaan tidak cocok karena lahan, unit, atau permintaan user, isi `"susunan": "bebas"` dan tulis `tambahan`: `sel` (bak, dengan `fungsi`), `sekat`, `tutup`, `alat`, `pipa`. Semua hitungan, model, RAB, struktur, dan gambar mengikuti. Baca `references/bentuk-bebas.md` dan tiru `contoh/makanan/proyek.json`. Untuk menambah satu dua barang ke susunan bawaan, cukup isi `tambahan` tanpa mengganti `susunan`.
+`ipal susun` menulis `"susunan": "bebas"` dengan `tambahan`: `sel` (bak, dengan `fungsi` dan `bahan`), `sekat`, `tutup`, `alat`, `pipa`. Kamu juga boleh menulisnya sendiri dari nol. Semua hitungan, model, RAB, struktur, dan gambar mengikuti. Baca `references/bentuk-bebas.md` dan tiru `contoh/makanan/proyek.json`.
+
+Tangki FRP atau baja: beri `"bahan": "frp"` atau `"baja"` pada bak. Program menghitung gaya angkat air tanah, pelat dudukan, angkur, dan ukuran awal dinding, lalu membuat lembar pesanan ke pabrik. Susunan bawaan (beton, biofilter) tetap ada kalau `susunan` tidak diisi.
 
 Tulis dulu elevasi muka air dari hulu ke hilir, baru bentuk baknya. Lalu ulangi `ipal hitung` sampai pipa dan proses bersih.
 

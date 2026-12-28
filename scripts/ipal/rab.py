@@ -22,7 +22,13 @@ def baca_harga(p, folder):
     def muat(n):
         q = os.path.join(folder, n.replace("_contoh", "")); q = q if os.path.exists(q) else os.path.join(DATA, n)
         with open(q, encoding="utf-8") as g: return json.load(g)
-    return H, muat("ahsp_contoh.json"), muat("lumpsum_contoh.json"), contoh
+    A, L = muat("ahsp_contoh.json"), muat("lumpsum_contoh.json")
+    if not contoh:      # daftar harga proyek boleh hanya berisi yang dipunya: sisanya diisi harga contoh dan ditandai
+        with open(os.path.join(DATA, "harga_contoh.csv"), newline="", encoding="utf-8-sig") as g:
+            for q in csv.DictReader(g): H.setdefault(q["kode"], dict(uraian=q["uraian"], satuan=q["satuan"], harga=_angka(q["harga"]), catatan="HARGA CONTOH, belum ada di daftar harga proyek"))
+    with open(os.path.join(DATA, "ahsp_contoh.json"), encoding="utf-8") as g: ada = {a["kode"] for a in A}; A += [a for a in json.load(g) if a["kode"] not in ada]
+    with open(os.path.join(DATA, "lumpsum_contoh.json"), encoding="utf-8") as g: L = {**json.load(g), **L}
+    return H, A, L, contoh
 
 
 def _kode_pipa(r):
@@ -48,14 +54,15 @@ def susun(p, h, M, S, folder, judul):
     besi = lambda *el: dict(u="Pembesian ulir", besi=el, ahs="B.03", spek="Dari bar bending schedule") if S and any(b["elemen"] in el for b in S["bbs"]) else None
     ls = lambda k: dict(u=LS[k][0], ls=LS[k]) if k in LS else None
     I = [("I", "PERSIAPAN", [ls("mobilisasi"), it("Pembersihan dan pengukuran", "lahan", "T.01"), ls("sondir") if not p["tanah"]["ada_sondir"] else None, ls("k3")]),
-         ("II", "PEKERJAAN TANAH", [it("Galian tanah", "galian", "T.02"), it("Pengeringan galian", "kering", "T.05", "Tidak boleh berhenti sebelum semua dinding tersambung"), it("Urugan kembali dipadatkan", "urugan", "T.03"), it("Buang sisa tanah", "buang", "T.04")]),
+         ("II", "PEKERJAAN TANAH", [it("Galian tanah", "galian", "T.02"), it("Pengeringan galian", "kering", "T.05", "Tidak boleh berhenti sebelum " + ("semua dinding tersambung" if S and S["waterstop"] else "tangki terisi air dan diurug")), it("Urugan kembali dipadatkan", "urugan", "T.03"), it("Urugan pasir di sekeliling tangki, disiram dan dipadatkan", "urug_pasir", "T.06", "Dikerjakan sambil tangki diisi air, tiap lapis 30 cm"), it("Buang sisa tanah", "buang", "T.04")]),
          ("III", "STRUKTUR BETON", [("Pelat dasar dan dudukan", [it("Lantai kerja 5 cm", "lk", "B.01"), it("Beton pelat dasar", "beton_dasar", "B.02"), it("Beton dudukan alat", "beton_pad", "B.02"), besi("Pelat dasar", "Dudukan alat"), it("Bekisting tepi", "bek_dasar", "B.04")]),
                                     ("Dinding, sekat, dan talang", [it("Beton dinding", "beton_dinding", "B.02"), it("Beton sekat", "beton_sekat", "B.02"), it("Beton talang", "beton_talang", "B.02"), besi("Dinding", "Tambahan kaki dinding", "L sudut dinding", "Sekat", "Tepi selongsong 6 inci", "Talang"), it("Bekisting dinding", "bek_dinding", "B.04"), it("Waterstop PVC 200 mm", "waterstop", "B.06")]),
-                                    ("Pelat tutup", [it("Beton pelat tutup dan pelat injak", "beton_tutup", "B.02"), besi("Pelat tutup", "Tepi lubang"), it("Bekisting pelat tutup", "bek_tutup", "B.05")]), ("Perawatan", [it("Perawatan beton 7 hari", "rawat", "B.07"), ls("uji_bocor")])]),
+                                    ("Pelat tutup", [it("Beton pelat tutup dan pelat injak", "beton_tutup", "B.02"), besi("Pelat tutup", "Tepi lubang"), it("Bekisting pelat tutup", "bek_tutup", "B.05")]), ("Perawatan", [it("Perawatan beton 7 hari", "rawat", "B.07"), ls("uji_bocor") if S and S["waterstop"] else None]),
+                                    ("Tangki pabrikan", [it(v["uraian"], v["kode"], "K.01" if v["tangki"]["u"]["bahan"] == "frp" else "K.02", f"Tebal {v['tangki']['u']['t']:g} mm" + (f", rusuk tiap {v['tangki']['dinding']['rusuk']} mm" if v["tangki"]["dinding"]["rusuk"] else "") + ", sekat, nosel, dan manhole dari pabrik") for v in V if "tangki" in v] + [it("Angkur dan sabuk tangki", "angkur", "K.03"), ls("kirim_tangki") if M.tangki else None, ls("uji_tangki") if M.tangki else None])]),
          ("IV", "ISIAN DAN PASANGAN DALAM BAK", [it("Rolag bata kerucut", "rolag", "I.01"), it("Isian sirtu-semen", "sirtu", "I.02"), it("Adukan sudut 20 x 20 cm", "adukan", "I.03"), it("Beton isian miring", "isian", "I.04"), it("Sekat setengah bata", "bata", "I.05"), it("Balok latei", "latei", "I.04"), it("Plester kedap kerucut dan sekat", "plester_k", "F.01")]),
          ("V", "PERPIPAAN", [("Pipa", [it(v["uraian"], v["kode"], v["ahs"]) for v in V if "harga" in v and v["harga"]["jenis"] == "Pipa"]), ("Katup dan alat ukur", [it(v["uraian"], v["kode"], v["ahs"]) for v in V if "harga" in v and v["harga"]["jenis"] in ("Ball valve", "Check valve", "Foot valve", "Meter air", "Pressure gauge")]),
                              ("Fitting, klem, dan selongsong", [it(v["uraian"], v["kode"], v["ahs"]) for v in V if "harga" in v and v["harga"]["jenis"] not in ("Pipa", "Ball valve", "Check valve", "Foot valve", "Meter air", "Pressure gauge")]), ("Pengujian", [it("Selang dosing klorin", "selang", "S.05"), ls("uji_pipa")])]),
-         ("VI", "SISTEM IPAL", [("Peralatan", [dict(u=v["uraian"], v=v["kode"], ahs=v["ahs"], spek=v["alat"]["spek"]) for v in V if "alat" in v]), ("Media", [it("Media sarang tawon", "media", "S.01"), it("Rangka siku galvanis", "rangka", "S.02"), it("Tube settler", "settler", "S.03"), it("Sekat PVC kontak klorin", "pvc", "S.04")]), ("Menjalankan sistem", [ls("startup"), ls("lab"), ls("asbuilt")])]),
+         ("VI", "SISTEM IPAL", [("Peralatan", [dict(u=v["uraian"], v=v["kode"], ahs=v["ahs"], spek=v["alat"]["spek"]) for v in V if "alat" in v]), ("Media", [it("Media sarang tawon", "media", "S.01"), it("Media bergerak HDPE", "media_apung", "S.07"), it("Rangka siku galvanis", "rangka", "S.02"), it("Tube settler", "settler", "S.03"), it("Sekat PVC kontak klorin", "pvc", "S.04")]), ("Menjalankan sistem", [ls("startup"), ls("lab"), ls("asbuilt")])]),
          ("VII", "LISTRIK", [it("Sambungan listrik tiap alat", "titik", "S.06")]),
          ("VIII", "PENYELESAIAN", [it("Pelapis kedap dalam bak", "kedap", "F.02"), it("Acian dinding luar", "plester", "F.01"), it("Cat dinding luar", "plester", "F.03"), it("Railing tinggi 1,10 m", "railing", "F.04"), it("Tangga baja galvanis", "tangga", "F.05"), it("Tutup manhole", "manhole", "F.06"), it("Kanopi filter dan panel", "kanopi", "F.07")])]
     L = {}
@@ -68,6 +75,7 @@ def susun(p, h, M, S, folder, judul):
             elif x.get("ahs"): pakai.append(x["ahs"])
     for _, _, q in I: tandai(q)
     pakai = list(dict.fromkeys(pakai)); dipakai = {k for a in pakai for k, _ in A[a]["komponen"]}; hd = [k for k in H if k in dipakai]; HR = {k: i + 5 for i, k in enumerate(hd)}
+    peringatan += [f"Masih harga contoh: {H[k]['uraian']}" for k in hd if H[k]["catatan"].startswith("HARGA CONTOH")]
     for k in dipakai - set(H): raise SystemExit(f"Kode harga {k} tidak ada di daftar harga.")
     L["Harga Dasar"] = dict(lebar=[34, 52, 12, 18, 30], kepala=4, sel=[["HARGA DASAR"], [cat], [], ["Kode", "Uraian", "Satuan", "Harga (Rp)", "Catatan"]] + [[k, H[k]["uraian"], H[k]["satuan"], H[k]["harga"], H[k]["catatan"]] for k in hd], isian=["D"])
     # ---- AHSP
