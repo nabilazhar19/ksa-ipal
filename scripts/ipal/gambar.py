@@ -9,6 +9,8 @@ from .gambar_ar import Arsitektur, inci
 from .gambar_st import Struktur
 from .gambar_pl import Perpipaan
 from .gambar_el import Listrik
+from .gambar_tk import TangkiPabrik
+from .tangki import beton
 
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
 NAMA_BAK = {"GT": "GREASE TRAP", "EQ": "EKUALISASI", "AN": "BIOFILTER ANAEROB", "AE": "BIOFILTER AEROB", "SD": "SEDIMENTASI", "PN": "PENAMPUNG"}
@@ -75,9 +77,9 @@ def garis_potong(M, p):
     return [(str(i + 1), ax, v) for i, (ax, v) in enumerate(o)]
 
 
-class Set(Arsitektur, Struktur, Perpipaan, Listrik):
+class Set(Arsitektur, Struktur, TangkiPabrik, Perpipaan, Listrik):
     def __init__(self, p, h, M, S, judul):
-        self.p, self.h, self.M, self.S, self.judul = p, h, M, S, judul; self.g = garis_as(M); self.pot = garis_potong(M, p); self.cache = {}; self.L = M.luar; self.ruang = susun_ruang(p, M)
+        self.p, self.h, self.M, self.S, self.judul = p, h, M, S, judul; self.g = garis_as(M); self.pot = garis_potong(M, p); self.cache = {}; self.L = M.luar; self.nmin = 25 if M.luar[1] - M.luar[0] < 4800 and M.luar[3] - M.luar[2] < 2600 else 50; self.ruang = susun_ruang(p, M)
         t = datetime.date.today(); self.tanggal = f"{t.day} {BULAN[t.month - 1]} {t.year}"; self.tgl = f"{t:%d-%m-%Y}"; self.no_pot = {}; self.lembar_pot = []; k = 1
         for q in [q for q in self.pot if q[1] == 1]: self.lembar_pot.append((f"AR-04{k:02d}", [q])); k += 1
         ln = [q for q in self.pot if q[1] == 0]
@@ -156,7 +158,7 @@ class Set(Arsitektur, Struktur, Perpipaan, Listrik):
                 for w in q: self.semua.append((w.no, w.judul, "TANPA SKALA" if w.skala in ("", "-") else w.skala.replace(" : ", ":"), f_))
             l = Lembar(no, j); f(l); L[no] = [l]
         o = [l for q in L.values() for l in q]
-        for l in o: kop(l, self.p, info); log += l.periksa()
+        for l in o: l.rapikan(); kop(l, self.p, info); log += l.periksa()
         return o, log
 
 

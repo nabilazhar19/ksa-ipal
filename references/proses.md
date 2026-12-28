@@ -19,6 +19,17 @@ Pemisah lemak, ekualisasi, pompa ke boks V-notch, pra-sedimentasi, biofilter ana
 | Klorin | Minimal 30 menit kontak, sisa klorin sampai 1 mg/l |
 | Lumpur | Airlift 2 inci kembali ke aerasi. Lumpur bak anaerob disedot truk sesuai jadwal di hitungan |
 
+## Sistem lain
+| Unit | Patokan di program |
+|---|---|
+| Lumpur aktif aerasi panjang, SBR | Sampai 0,24 kg BOD/m³ hari, F/M 0,05 sampai 0,15 |
+| MBBR | Sampai 7,5 g BOD/m² media hari, nitrifikasi 0,8 g N/m² hari |
+| MBR | Fluks 15 liter/m² jam, MLSS 8 g/l (asumsi, cocokkan dengan pabrik membran) |
+| UASB | 5 kg COD/m³ hari (asumsi) |
+| ABR dan lahan basah | ABR 24 jam, lahan basah k 0,15 m/hari (asumsi) |
+
+Sumber: [aerasi panjang dan SBR](https://ontario.ca/document/design-guidelines-sewage-works/biological-treatment-and-secondary-sedimentation), [MBBR](https://www.cedengineering.com/userfiles/C04-045%20-%20Biological%20Wastewater%20Treatment%20II%20-%20MBBR%20Processes%20-%20US.pdf).
+
 ## Persen penyisihan
 Semua persen adalah asumsi literatur. Yang membuktikan hanya uji lab saat IPAL jalan. Untuk batas BOD 12 mg/l (drainase), filter pasir saja biasanya belum cukup dan karbon ikut dipakai. Baris "BOD masuk paling tinggi yang masih lolos" wajib disebut ke user.
 

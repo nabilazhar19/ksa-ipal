@@ -1,6 +1,6 @@
 # Susunan bebas
 
-`"susunan": "bebas"` berarti semua bak diambil dari `tambahan`. Dengan `"susunan": "bawaan"`, isi `tambahan` ditambahkan ke susunan bawaan. Contoh jadi: `contoh/makanan/proyek.json`.
+`"susunan": "bebas"` berarti semua bak diambil dari `tambahan`. Dengan `"susunan": "bawaan"`, isi `tambahan` ditambahkan ke susunan bawaan. Contoh jadi: `contoh/makanan/proyek.json`. Titik awal tercepat: `ipal pilih` lalu `ipal susun`.
 
 Koordinat mm. x ke timur, y ke utara, z dari muka tanah. Mulai dari sudut barat daya, beri tepi luar di 0.
 
@@ -13,7 +13,11 @@ Koordinat mm. x ke timur, y ke utara, z dari muka tanah. Mulai dari sudut barat 
 - x0 sampai y1 adalah **ukuran dalam**. Dinding `t` di luarnya. Dua bak bersebelahan dengan celah tepat setebal dinding otomatis berbagi dinding.
 - Tulis urut sesuai aliran, karena mutu air dihitung berurutan.
 - `jalur`: berapa bak kembar yang jalan sejajar, untuk hitungan waktu tinggal. Bak kembarnya tetap ditulis sebagai sel sendiri dengan fungsi `lainnya`.
-- `fungsi`: `pemisah_minyak ekualisasi netralisasi koagulasi flokulasi pengendap_kimia flotasi prasedimentasi anaerob anoksik aerasi sedimentasi membran lahan_basah filter karbon disinfeksi penampung lumpur lainnya`. Masing-masing punya persen penyisihan bawaan dan batas waktu tinggal di `scripts/ipal/proses_bebas.py`. `sisih` menggantinya.
+- `fungsi`: `pemisah_minyak ekualisasi netralisasi koagulasi flokulasi pengendap_kimia flotasi prasedimentasi anaerob anoksik aerasi sedimentasi membran lahan_basah filter karbon saringan bak_pasir septik uasb abr lumpur_aktif mbbr sbr mbr oksidasi disinfeksi uv penampung lumpur lainnya`. Masing-masing punya persen penyisihan bawaan dan batas waktu tinggal di `scripts/ipal/proses_bebas.py`. `sisih` menggantinya.
+
+- `bahan`: `beton` (bawaan), `frp`, atau `baja`, dengan `t` tebal dinding tangki, misalnya 10. `bentuk`: kosong untuk kotak, `rebah` untuk silinder mendatar, `tegak` untuk silinder berdiri. Bak pabrikan yang sekatnya berimpit dianggap satu tangki.
+
+Tangki pabrikan mendapat pelat dudukan, angkur, dan bila perlu pelat tutup, dicari sendiri dari yang betonnya paling sedikit. Paksa lewat `tangki`: `tebal_pelat`, `lebih` (pelebaran pelat), `pelat_tutup`, `lebih_maks`, `angkur_kn`.
 
 ## sekat dan tutup
 ```json

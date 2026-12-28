@@ -9,7 +9,7 @@ BAWAAN = {
     "limbah": {"jenis": "domestik", "sumber": "", "ada_minyak": True,
                "mutu": {"BOD": 250, "COD": 500, "TSS": 220, "NH3": 30, "minyak": 50, "alkalinitas": 250, "coliform": 1e7, "suhu": 28, "pH": 7.2},
                "hasil_lab": False, "racun": [], "proses_asal": ""},
-    "debit": {"m3_hari": None, "orang": None, "liter_orang_hari": None, "pola": "belum tahu", "pola_jam": None, "jam_umpan": 20},
+    "debit": {"m3_hari": None, "orang": None, "jumlah_unit": 1, "liter_orang_hari": None, "pola": "belum tahu", "pola_jam": None, "jam_umpan": 20},
     "buangan": {"tujuan": "drainase"},
     "baku_mutu_khusus": None,
     "lahan": {"panjang": None, "lebar": None, "catatan": ""},
@@ -22,6 +22,10 @@ BAWAAN = {
     "struktur": {"fc": 30, "fy": 420, "t_dinding": 200, "t_sekat": 150, "t_dasar": 250, "t_tutup": 120},
     "letak": {"putar": 0, "tangga": "belakang", "masuk": "belakang", "keluar_x": None},   # susunan bawaan: putar 0 atau 180 derajat, tangga "belakang" atau "depan" (sisi filter), pipa masuk "belakang", "samping", atau "tidak ada" (semua air datang lewat pipa tekan di tambahan), ujung pipa keluar. Koordinat di tambahan ditulis sebelum diputar
     "tambahan": {"sel": [], "sekat": [], "tutup": [], "alat": [], "pipa": []},   # bentuk bebas di luar susunan bawaan
+    "tangki": {"tebal_pelat": None, "lebih": None, "pelat_tutup": None, "lebih_maks": 600, "angkur_kn": None},   # tangki pabrikan, kosong = dicari sendiri
+    "opsi": [],            # pilihan lain yang perlu diketahui user: {"judul","isi","hemat","risiko","sumber","tanggal"}
+    "opsi_dicek": "",      # tanggal riset opsi terakhir (YYYY-MM-DD)
+    "pilihan": {"bahan": [], "tanpa": [], "tarif_kwh": 1500, "ongkos_sedot_m3": 250000, "tahun": 10, "harga": {}, "alasan": ""},   # batasan untuk pencari rancangan
     "susunan": "bawaan",   # "bawaan" atau "bebas" (semua bak diambil dari tambahan)
     "rab": {"persen_umum_untung": 10, "ppn": 11, "file_harga": None},
     "kop": {"perusahaan": "", "arsitek": "", "struktur": "", "kontraktor": "", "status": "REVIEW", "sudah_ditanya": False},
@@ -30,10 +34,10 @@ BAWAAN = {
 }
 
 # hasil -> bagian data yang dipakainya. Kalau bagian itu berubah, hasil ditandai harus dibuat ulang.
-_DESAIN = ["limbah", "debit", "buangan", "baku_mutu_khusus", "pipa_masuk", "sistem", "ukuran", "letak", "tambahan", "susunan", "struktur", "tanah"]
+_DESAIN = ["limbah", "debit", "buangan", "baku_mutu_khusus", "pipa_masuk", "sistem", "ukuran", "letak", "tambahan", "susunan", "struktur", "tanah", "tangki"]
 _JUDUL = ["nama", "pemilik", "lokasi", "perusahaan"]
 HASIL = {
-    "outline": _DESAIN + _JUDUL + ["lahan", "listrik", "budget", "asumsi", "tanya_terbuka"],
+    "outline": _DESAIN + _JUDUL + ["lahan", "listrik", "budget", "asumsi", "tanya_terbuka", "opsi", "opsi_dicek", "pilihan"],
     "pid": _DESAIN + _JUDUL,
     "model": _DESAIN,
     "struktur": _DESAIN + _JUDUL,
@@ -110,6 +114,10 @@ class Proyek:
     # ---- gerbang dan hasil basi
     def sidik(self, hasil):
         return hashlib.sha256(json.dumps({k: self.d.get(k) for k in HASIL[hasil]}, sort_keys=True).encode()).hexdigest()[:16]
+
+    def sidik_pilihan(self):
+        """data yang menentukan hasil pencarian rancangan; bentuk bak yang sedang dipakai tidak termasuk"""
+        q = {n: self.d.get(n) for n in ("limbah", "debit", "buangan", "baku_mutu_khusus", "lahan", "pipa_masuk", "tanah", "listrik", "rab", "tangki")}; q["pilihan"] = {a: b for a, b in self.d["pilihan"].items() if a != "alasan"}; return hashlib.sha256(json.dumps(q, sort_keys=True).encode()).hexdigest()[:16]
 
     def catat(self, hasil, files):
         self.status["hasil"][hasil] = {"sidik": self.sidik(hasil), "revisi": self.d["revisi"], "waktu": datetime.datetime.now().isoformat(timespec="seconds"),
