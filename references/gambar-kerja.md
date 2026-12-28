@@ -29,6 +29,7 @@ Susunan bawaan jadi 37 lembar. Judul dan jumlahnya menyesuaikan kapasitas, unit 
 | AR-0501 dan seterusnya | Detail kerucut, talang, sekat, lantai, manhole, tangga, railing, kanopi, dudukan, rangka media |
 | ST-0101 dan seterusnya | Galian dan urutan cor, tulangan pelat dasar, dinding, pelat tutup, standar penulangan, dudukan alat |
 | ST-0201 dan seterusnya | Bar bending schedule |
+| ST-0301 dan seterusnya | Tangki FRP atau baja: galian, pelat dudukan, angkur, lembar pesanan ke pabrik |
 | PL-0100 dan PL-0101 | P&ID unit depan (kalau ada) dan P&ID |
 | PL-0102 dan seterusnya | Profil hidrolis, denah tiap jenis pipa, isometri, selongsong dan penyangga, daftar alat dan bahan pipa |
 | EL-0101 dan EL-0102 | Titik listrik dan jalur kabel, diagram satu garis, urutan kerja otomatis, pelampung |

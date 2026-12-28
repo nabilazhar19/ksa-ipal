@@ -1,5 +1,6 @@
 """Alur penuh lima gerbang untuk satu kasus, semua cek mandiri harus lolos (kecuali harga, karena memakai harga contoh).
-Pakai: tes_alur.py 30 | tes_alur.py 30 '{"buangan":{"tujuan":"badan air"}}' | tes_alur.py contoh/makanan"""
+Pakai: tes_alur.py 30 | tes_alur.py 30 '{"buangan":{"tujuan":"badan air"}}' | tes_alur.py contoh/makanan
+| tes_alur.py pilih '{"debit":{"m3_hari":5}}' (memakai rancangan termurah dari pencari)"""
 import contextlib, io, json, os, shutil, sys, tempfile
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(D, "..", "scripts"))
 import importlib.util
@@ -8,8 +9,12 @@ from ipal import cek
 from ipal.proyek import Proyek
 f = os.path.join(tempfile.mkdtemp(), "p"); a = sys.argv[1]
 if os.path.isdir(a): shutil.copytree(a, f, ignore=shutil.ignore_patterns("Hasil", "_kerja"))
-else: Proyek.baru(f, {"nama": f"IPAL {a} m3 per hari Uji", "debit": {"m3_hari": float(a)}, "kop": {"sudah_ditanya": True}, **(json.loads(sys.argv[2]) if len(sys.argv) > 2 else {})})
-K = cli.Kerja(f); K.P.setujui(1, "uji"); salah = []; b = io.StringIO()
+else: Proyek.baru(f, {"nama": f"IPAL {a} Uji", **({} if a == "pilih" else {"debit": {"m3_hari": float(a)}}), "opsi_dicek": "uji", "pilihan": {"alasan": "" if a == "pilih" else "uji"}, "kop": {"sudah_ditanya": True}, **(json.loads(sys.argv[2]) if len(sys.argv) > 2 else {})})
+K = cli.Kerja(f)
+if a == "pilih":
+    with contextlib.redirect_stdout(io.StringIO()) as t: K.pilih(); K.susun(1); K = cli.Kerja(f)
+    print("  ", t.getvalue().splitlines()[-1])
+K.P.setujui(1, "uji"); salah = []; b = io.StringIO()
 with contextlib.redirect_stdout(b):
     for n in (2, 3, 4, 5):
         for q in cli.GERBANG[n - 1][2]: K.buat(q)

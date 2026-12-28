@@ -4,7 +4,7 @@ require 'json'
 require 'fileutils'
 
 module KSAIpal
-  VERSI = '1.1.0' unless defined?(VERSI)
+  VERSI = '1.2.0' unless defined?(VERSI)
   DI_SINI = File.dirname(File.expand_path(__FILE__.dup.force_encoding('UTF-8'))) unless defined?(DI_SINI)
 
   class << self

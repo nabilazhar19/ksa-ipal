@@ -6,6 +6,8 @@
  "debit": {"m3_hari": 25, "pola": "2shift", "jam_umpan": 20},
  "buangan": {"tujuan": "badan air"},
  "baku_mutu_khusus": {"batas": {"BOD": 75, "COD": 200, "TSS": 60, "minyak": 15}, "sumber": "ANGKA CONTOH, ganti dengan peraturan sektor atau izin"},
+ "opsi_dicek": "contoh",
+ "pilihan": {"alasan": "Contoh susunan yang ditulis tangan"},
  "kop": {"perusahaan": "Perencana Contoh", "status": "CONTOH", "sudah_ditanya": true},
  "struktur": {"t_dasar": 300},
  "susunan": "bebas",

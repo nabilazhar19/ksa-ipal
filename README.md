@@ -1,6 +1,6 @@
 # ksa-ipal
 
-Skill untuk Claude dan Codex: dari "mau bikin IPAL 30 m³/hari" sampai outline, P&ID, model SketchUp, RAB/BQ, hitungan struktur, dan gambar kerja.
+Skill untuk Claude dan Codex: merancang IPAL yang paling pas dan paling murah untuk tiap proyek, dari "mau bikin IPAL 30 m³/hari" sampai outline, P&ID, model SketchUp, RAB/BQ, hitungan struktur, dan gambar kerja.
 
 ## Cara pasang
 
@@ -20,16 +20,19 @@ Yang dipasang, semuanya di folder user tanpa kata sandi admin: Python sendiri, l
 ## Alurnya
 
 1. Tanya kondisi lokasi
-2. Outline, P&ID, dan pilihan sistem lain
+2. Bandingkan rancangan, riset pilihan yang lebih efektif, lalu outline dan P&ID
 3. Model 3D dan RAB/BQ
 4. Struktur dan daftar gambar
 5. Gambar kerja dan finalisasi, plus deck kalau mau
 
 Tiap tahap berhenti menunggu persetujuan. Limbah pabrik, dapur, laundry, dan klinik juga bisa, dengan diskusi dan hasil lab dulu.
 
+Bahan bak: beton, tangki FRP kotak atau silinder, dan tangki baja. Sistem: biofilter, lumpur aktif, MBBR, MBR, SBR, ABR dan lahan basah, UASB, pengolahan kimia, Fenton, filter pasir dan karbon.
+
 ## Harus tahu
 
 - Hasilnya desain awal. Hitungan proses dan struktur wajib diperiksa ahli bersertifikat sebelum dibangun, dan mutu air keluar baru pasti setelah uji lab.
-- Harga di `data/` hanya contoh. Ganti dengan harga setempat.
+- Harga di `data/` dan biaya jalan hanya contoh. Ganti dengan harga setempat, karena urutan rancangan bisa berubah.
+- Kekuatan tangki FRP dan baja tetap harus dibuktikan hitungan pabriknya.
 - **Windows belum pernah dites.** Di Mac, pemasangannya sudah dicoba di lingkungan uji, tapi pembangunan model baru diuji dengan SketchUp tiruan, belum di SketchUp asli.
 - Plugin menerima perintah lewat file di folder pribadi user, tanpa membuka jaringan. Program lain yang berjalan sebagai user yang sama bisa mengirim perintah ke SketchUp lewat folder itu.

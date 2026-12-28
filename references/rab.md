@@ -14,7 +14,8 @@ Kalau user menolak login atau sambungannya gagal, serahkan Excel.
 
 ## Harga
 1. Salin `data/harga_contoh.csv` ke folder proyek sebagai `harga.csv`, isi harga setempat, lalu `"rab": {"file_harga": "harga.csv"}`. Kolom: `kode,uraian,satuan,harga,catatan`. Catatan berisi sumber dan tanggal.
-2. Sumber, urut dari yang paling baik: penawaran resmi, harga satuan daerah, toko setempat, internet. Alat mekanik (blower, pompa, tabung, media) wajib dari penawaran.
+2. Cari sendiri sampai semua barang punya harga asli, jangan memakai perkiraan: penawaran resmi, harga satuan daerah, toko setempat, toko daring, peta, media sosial. Alat mekanik dan tangki sebaiknya dari penawaran. Kalau harus menghubungi penjual, tanyakan ke user dulu, lalu kirim pesan yang singkat, sopan, dan hanya memuat ukuran yang dibutuhkan penjual.
+   Setelah harga asli masuk, ulangi `ipal pilih`, karena urutan rancangan bisa berubah.
 3. Analisa bisa diganti dengan `ahsp.json` di folder proyek, pekerjaan lumpsum dengan `lumpsum.json`. Tiru bentuk di `data/`.
 4. "Belum ada harga" berarti barang itu masih nol. Jangan serahkan total yang masih punya barang nol tanpa menyebutnya.
 5. Selama memakai harga contoh, tulis "harga contoh" di setiap penyebutan total.

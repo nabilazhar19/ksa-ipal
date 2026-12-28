@@ -1,10 +1,9 @@
 """Model data ke JSON untuk SketchUp, tulangan ke batang 3D, dan laporan struktur."""
-import datetime, html, json
+import datetime, json, re
 from . import VERSI, konteks
 from .tata import TAG, WARNA, TEMBUS
 from .geo import tabung, jarak
-from .outline import GAYA, _k, _tabel, _v
-from .gambar import BULAN
+from . import tangki
 from .gambar_ar import _n
 from .kanvas import peil
 
@@ -50,17 +49,28 @@ def adegan(M):
     A.append(dict(nama=f"{n:02d} Struktur dan tulangan", arah=[.55, .72, -.62], hanya=["besi", "dasar", "lk"])); return A
 
 
-def _denah(M):
+def _denah(sel):
     """denah bak skala, garis vektor"""
-    x0, x1, y0, y1 = min(s["x0"] - s["t"] for s in M.sel), max(s["x1"] + s["t"] for s in M.sel), min(s["y0"] - s["t"] for s in M.sel), max(s["y1"] + s["t"] for s in M.sel); W, H = x1 - x0, y1 - y0; f = max(W, H, 6000) / 50; m = f * 4; o = []
-    R = lambda a, b, c, d, w: o.append(f"<rect x='{a - x0:.0f}' y='{y1 - d:.0f}' width='{b - a:.0f}' height='{d - c:.0f}' fill='{w}'{" stroke='#26323a' stroke-width='%.0f'" % (f * .07) if w == '#ffffff' else ''}/>")
-    T = lambda x, y, s, u=1, b=0, r=0: o.append(f"<text x='{x - x0:.0f}' y='{y1 - y:.0f}' font-size='{f * u:.0f}' text-anchor='middle' fill='#26323a'{' font-weight=\'700\'' if b else ''}{f' transform=\'rotate(-90 {x - x0:.0f} {y1 - y:.0f})\'' if r else ''}>{html.escape(s)}</text>")
-    for s in M.sel: R(s["x0"] - s["t"], s["x1"] + s["t"], s["y0"] - s["t"], s["y1"] + s["t"], "#b9c4ca")
-    for s in M.sel:
-        R(s["x0"], s["x1"], s["y0"], s["y1"], "#ffffff"); x, y = (s["x0"] + s["x1"]) / 2, (s["y0"] + s["y1"]) / 2; T(x, y + f * 1.5, s["nama"], 1, 1); T(x, y + f * .3, f"{_n((s['x1'] - s['x0']) / 1000, 2)} x {_n((s['y1'] - s['y0']) / 1000, 2)} m", .85); T(x, y - f * .9, f"dasar {_lv(s['dasar'])}", .8); T(x, y - f * 2, f"atas {_lv(s['atas'])}", .8)
-    G = lambda a, b, c, d: o.append(f"<path d='M{a - x0:.0f} {y1 - b:.0f}L{c - x0:.0f} {y1 - d:.0f}' stroke='#5d6b74' stroke-width='{f * .06:.0f}'/>")
-    yb, xb = y0 - f * 1.4, x0 - f * 1.4; G(x0, yb, x1, yb); G(xb, y0, xb, y1); [G(x, yb - f * .4, x, yb + f * .4) for x in (x0, x1)]; [G(xb - f * .4, y, xb + f * .4, y) for y in (y0, y1)]; T((x0 + x1) / 2, yb - f * 1.2, f"{_n(W / 1000, 2)} m"); T(xb - f * .5, (y0 + y1) / 2, f"{_n(H / 1000, 2)} m", r=1)
-    return f"<svg class=dn viewBox='{-m:.0f} {-f * .5:.0f} {W + m + f * .5:.0f} {H + m + f * .5:.0f}' style='max-width:{min(100, 100 * W / 6000):.0f}%' font-family='Arial,Liberation Sans,sans-serif' role=img aria-label='Denah bak'>" + "".join(o) + "</svg>"
+    from reportlab.platypus import Flowable
+    from .laporan import LEBAR, TINTA, REDUP, huruf
+    a, b = huruf(); x0, x1, y0, y1 = min(s["x0"] - s["t"] for s in sel), max(s["x1"] + s["t"] for s in sel), min(s["y0"] - s["t"] for s in sel), max(s["y1"] + s["t"] for s in sel); W, H = x1 - x0, y1 - y0; k = min((LEBAR - 34) / max(W, 5000), 300 / H)
+    class Denah(Flowable):
+        def wrap(self, *_): self.width, self.height = LEBAR, H * k + 44; return self.width, self.height
+        def draw(self):
+            c = self.canv; X = lambda x: 32 + (x - x0) * k; Y = lambda y: 34 + (y - y0) * k
+            R = lambda s, t, w, g: (c.setFillColor(w), c.rect(X(s["x0"] - t), Y(s["y0"] - t), (s["x1"] - s["x0"] + 2 * t) * k, (s["y1"] - s["y0"] + 2 * t) * k, stroke=g, fill=1))
+            c.setStrokeColor(TINTA); c.setLineWidth(.6); [R(s, s["t"], "#b9c4ca", 0) for s in sel]; [R(s, 0, "#ffffff", 1) for s in sel]; c.setFillColor(TINTA)
+            for s in sel:
+                lb = (s["x1"] - s["x0"]) * k - 6; br = [(b, 8, q) for q in _bungkus(s["nama"], b, 8, lb)] + [(a, 7, q) for t in (f"{_n((s['x1'] - s['x0']) / 1000, 2)} x {_n((s['y1'] - s['y0']) / 1000, 2)} m", f"dasar {_lv(s['dasar'])}", f"atas {_lv(s['atas'])}") for q in _bungkus(t, a, 7, lb)]; x, y = X((s["x0"] + s["x1"]) / 2), Y((s["y0"] + s["y1"]) / 2) + len(br) * 5 - 8
+                for f, u, t in br: c.setFont(f, u); c.drawCentredString(x, y, t); y -= 10
+            c.setStrokeColor(REDUP); c.setLineWidth(.5); c.setFont(a, 8); c.line(X(x0), 20, X(x1), 20); c.line(18, Y(y0), 18, Y(y1)); [c.line(x, 17, x, 23) for x in (X(x0), X(x1))]; [c.line(15, y, 21, y) for y in (Y(y0), Y(y1))]
+            c.drawCentredString((X(x0) + X(x1)) / 2, 9, f"{_n(W / 1000, 2)} m"); c.saveState(); c.translate(12, (Y(y0) + Y(y1)) / 2); c.rotate(90); c.drawCentredString(0, 0, f"{_n(H / 1000, 2)} m"); c.restoreState()
+    return Denah()
+
+
+def _bungkus(t, f, u, lebar):
+    from reportlab.lib.utils import simpleSplit
+    return simpleSplit(t, f, u, lebar)
 
 
 def _pelat_terpasang(S, s):
@@ -76,51 +86,63 @@ def _pelat_terpasang(S, s):
     return t(a.get("atas", {})), t(a.get("bawah", {}))
 
 
-def _bagian_struktur(M, S, w):
+def _bagian_struktur(l, M, S):
+    from .laporan import e, k, v, status, MERAH
     from .struktur import nama, luas
-    ya = lambda s: f"<span class={'ok' if s == 'OK' else 'no'}>{'Aman' if s == 'OK' else 'Periksa'}</span>" if s else ""; e = html.escape; isi = []
-    w(_denah(M)); w("<h3>Ukuran dan tulangan tiap bak</h3>")
-    for s in M.sel:
-        D = [v for k, v in S["disain"].items() if k[0] == s["id"]]; tg, mt = max((q[0] for q in D), key=luas), max((q[1] for q in D), key=luas); a, b = _pelat_terpasang(S, s)
-        isi.append([e(s["nama"]), f"{s['td']:.0f} mm", f"Atas {a}, bawah {b}", f"{s['t']:.0f} mm", f"Tegak {nama(tg)}, mendatar {nama(mt)}, dua sisi"])
-    w(_tabel(["Bak", "Tebal pelat dasar", "Tulangan pelat dasar", "Tebal dinding", "Tulangan dinding"], isi))
+    sel = [s for s in M.sel if tangki.beton(s)]; kel = {}; [kel.setdefault(b["kelompok"], []).append(b) for b in S["baris"]]
+    if sel:
+        l.i.append(_denah(sel)); l.h3("Ukuran dan tulangan tiap bak"); isi = []
+        for s in sel:
+            D = [q for n, q in S["disain"].items() if n[0] == s["id"]]; tg, mt = max((q[0] for q in D), key=luas), max((q[1] for q in D), key=luas); a, b = _pelat_terpasang(S, s)
+            isi.append([e(s["nama"]), f"{s['td']:.0f} mm", f"Atas {a}, bawah {b}", f"{s['t']:.0f} mm", f"Tegak {nama(tg)}, mendatar {nama(mt)}, dua sisi"])
+        l.tabel(["Bak", "Tebal pelat dasar", "Tulangan pelat dasar", "Tebal dinding", "Tulangan dinding"], isi, (20, 13, 32, 12, 33))
     lain = {}
     for b in S["bbs"]:
-        if b["elemen"] not in ("Pelat dasar", "Dinding"): lain.setdefault(b["elemen"], [set(), 0]); lain[b["elemen"]][0].add(f"D{b['d']}" + (f"-{b['jarak']}" if b["jarak"] else "")); lain[b["elemen"]][1] += b["berat"]
-    if lain: w("<h3>Tulangan bagian lain</h3>" + _tabel(["Bagian", "Tulangan", "Berat (kg)"], [[e(n), ", ".join(sorted(q[0], reverse=True)), _n(q[1], 1)] for n, q in lain.items()], (2,)))
-    w("<h3>Hasil pemeriksaan</h3>"); kel = {}
-    for b in S["baris"]: kel.setdefault(b["kelompok"], []).append(b)
-    satuan = lambda b: "-" if b["nilai"] == 99 and "gaya angkat" in b["uraian"] else f"{_v(b['nilai'])} {e(_k(b['satuan']))}"; ket = lambda b: "Air tanah jauh di bawah dasar bak, tidak ada gaya angkat" if satuan(b) == "-" else _k(b["cara"])
-    w(_tabel(["Stabilitas dan volume", "Nilai", "Keterangan", "Batas", ""], [[e(b["uraian"]), satuan(b), e(ket(b)), e(_k(b["batas"])), ya(b["status"]) or ("<span class=no>Tunggu sondir</span>" if b["batas"].startswith("sondir") else "")] for b in kel["Stabilitas"] + kel["Ringkasan"]], (1,)))
-    B = kel["Dinding"]; ps = {}
-    for b in B:
-        q = [float(x) for x in __import__("re").findall(r"\d+(?:\.\d+)?", b["cara"].replace("kNm/m", ""))]; n = next(s["nama"] for s in M.sel if b["uraian"].startswith(s["nama"] + " ")); p = ps.setdefault(n, [0, 0, 0, 0, 0, True]); p[:5] = [max(p[0], q[0]), max(p[1], q[1]), max(p[2], q[2]), q[3], max(p[4], q[4])]; p[5] &= b["status"] == "OK"
-    w(_tabel(["Dinding, nilai terbesar", "Momen tegak (kNm/m)", "Momen mendatar (kNm/m)", "Geser / kemampuan (kN/m)", "Lebar retak / batas (mm)", ""], [[e(n), _n(p[0], 1), _n(p[1], 1), f"{_n(p[2], 0)} / {_n(p[3], 0)}", f"{_n(p[4], 2)} / 0,25", ya("OK" if p[5] else "PERIKSA")] for n, p in ps.items()], (1, 2, 3, 4)))
+        if b["elemen"] not in ("Pelat dasar", "Dinding"): q = lain.setdefault(b["elemen"], [set(), 0]); q[0].add(f"D{b['d']}" + (f"-{b['jarak']}" if b["jarak"] else "")); q[1] += b["berat"]
+    if lain: l.h3("Tulangan bagian lain"); l.tabel(["Bagian", "Tulangan", "Berat (kg)"], [[e(n), ", ".join(sorted(q[0], reverse=True)), _n(q[1], 1)] for n, q in lain.items()], (45, 45, 20), (2,))
+    l.h3("Hasil pemeriksaan"); kosong = lambda b: b["nilai"] == 99 and "gaya angkat" in b["uraian"]
+    l.tabel(["Stabilitas dan volume", "Nilai", "Keterangan", "Batas", ""], [[e(k(b["uraian"])), "-" if kosong(b) else e(f"{v(b['nilai'])} {k(b['satuan'])}"), "Air tanah jauh di bawah dasar bak, tidak ada gaya angkat" if kosong(b) else e(k(b["cara"])), e(k(b["batas"])), status(b["status"]) or (f"<font color='{MERAH}'><b>Tunggu sondir</b></font>" if b["batas"].startswith("sondir") else "")] for b in kel.get("Stabilitas", []) + kel.get("Ringkasan", [])], (32, 14, 34, 19, 11), (1,))
+    if "Dinding" in kel:
+        ps = {}
+        for b in kel["Dinding"]:
+            q = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", b["cara"])]; n = max((s["nama"] for s in sel if b["uraian"].startswith(s["nama"] + " ")), key=len); p = ps.setdefault(n, [0, 0, 0, 0, 0, True]); p[:5] = [max(p[0], q[0]), max(p[1], q[1]), max(p[2], q[2]), q[3], max(p[4], q[4])]; p[5] &= b["status"] == "OK"
+        l.tabel(["Dinding, nilai terbesar", "Momen tegak (kNm/m)", "Momen mendatar (kNm/m)", "Geser / kemampuan (kN/m)", "Lebar retak / batas (mm)", ""], [[e(n), _n(p[0], 1), _n(p[1], 1), f"{_n(p[2], 0)} / {_n(p[3], 0)}", f"{_n(p[4], 2)} / 0,25", status("OK" if p[5] else "PERIKSA")] for n, p in ps.items()], (28, 17, 19, 20, 17, 9), (1, 2, 3, 4))
     for n in ("Pelat dasar", "Pelat tutup"):
-        if n in kel: w(_tabel([n, "Tulangan perlu", "Keterangan", ""], [[e(b["uraian"]), e(str(b["nilai"])), e(_k(b["cara"])), ya(b["status"])] for b in kel[n]]))
+        if n in kel: l.tabel([n, "Tulangan perlu", "Keterangan", ""], [[e(k(b["uraian"])), e(str(b["nilai"])), e(k(b["cara"])), status(b["status"])] for b in kel[n]], (26, 32, 43, 9))
+    l.hitungan([b for b in S["baris"] if b["kelompok"] not in ("Stabilitas", "Ringkasan", "Dinding", "Pelat dasar", "Pelat tutup")])      # tangki pabrikan dan pelat dudukannya
 
 
-def _bbs_tabel(S): return _tabel(["Kode", "Bagian", "Diameter", "Jarak (mm)", "Bentuk", "Kaki (mm)", "Jumlah", "Potong (mm)", "Berat (kg)"], [[b["kode"], html.escape(b["elemen"]), f"D{b['d']}", b["jarak"] or "-", b["bentuk"], " / ".join(_n(q, 0) for q in b["kaki"]), _n(b["jumlah"], 0), _n(b["potong"], 0), _n(b["berat"], 1)] for b in S["bbs"]] + [["", "<b>Jumlah</b>", "", "", "", "", "", "", f"<b>{_n(S['kg'], 1)}</b>"]], (6, 7, 8))
+def _bbs_tabel(l, S):
+    l.tabel(["Kode", "Bagian", "Diameter", "Jarak (mm)", "Bentuk", "Kaki (mm)", "Jumlah", "Potong (mm)", "Berat (kg)"], [[b["kode"], b["elemen"], f"D{b['d']}", str(b["jarak"] or "-"), b["bentuk"], " / ".join(_n(q, 0) for q in b["kaki"]), _n(b["jumlah"], 0), _n(b["potong"], 0), _n(b["berat"], 1)] for b in S["bbs"]] + [["", "<b>Jumlah</b>", "", "", "", "", "", "", f"<b>{_n(S['kg'], 1)}</b>"]], (11, 25, 12, 10, 11, 22, 11, 12, 12), (6, 7, 8))
 
 
 def laporan_struktur(p, M, S, judul, file, lain=(), catatan=()):
     """lain = [(nama, keterangan, M, S)] bak terpisah yang dihitung sendiri, catatan = temuan tambahan untuk halaman ringkasan"""
-    e = html.escape; o = []; w = o.append; t = p["tanah"]; st = p["struktur"]; hari = datetime.date.today(); semua = [(S, M)] + [(q[3], q[2]) for q in lain]; per = [b for q, _ in semua for b in q["baris"] if b["status"] == "PERIKSA"]
-    bt = sum(S["volume"].values()); sudut = next(b for b in S["baris"] if b["uraian"].startswith("Tekanan sudut"))
-    w(f"<section><h1>{e(judul)}</h1><p class=jenis>Laporan hitungan struktur</p><table class=id>" + "".join(f"<tr><td>{a}</td><td>{e(b)}</td></tr>" for a, b in (("Lokasi", p["lokasi"]), ("Pemilik", p["pemilik"]), ("Perencana", p["perusahaan"] or p["kop"]["perusahaan"]), *((n.capitalize(), p["kop"].get(n)) for n in ("digambar", "diperiksa", "arsitek", "struktur")), ("Revisi", f"{p['revisi']:02d}"), ("Tanggal", f"{hari.day} {BULAN[hari.month - 1]} {hari.year}")) if b) + "</table>")
-    k = [(f"{_n(bt, 1)} m³", "Beton bak utama"), (f"{_n(S['kg'], 0)} kg", "Besi bak utama"), (f"{_n(S['tekanan'], 0)} kPa", f"Tekanan rata-rata ke tanah, izin {t['izin_kpa']}" + ("" if t["ada_sondir"] else " (asumsi)")), (f"{_n(sudut['nilai'], 0)} kPa", "Tekanan sudut terbesar"), (f"{len(per)} periksa" if per else "Tunggu sondir" if sudut["nilai"] > t["izin_kpa"] else "Aman", "Beton dan besi aman, daya dukung tanah belum terbukti" if not per and sudut["nilai"] > t["izin_kpa"] else "Hasil pemeriksaan" + ("" if t["ada_sondir"] else ", dengan data tanah asumsi"))]
-    w(f"<div class=k style='--n:{len(k)}'>" + "".join(f"<div><b>{a}</b><span>{e(b)}</span></div>" for a, b in k) + "</div>")
-    w("<div class=pr><p>Baca ini dulu</p><p>Hitungan ini untuk desain awal. Ahli struktur bersertifikat wajib memeriksa dan menandatanganinya sebelum dibangun." + ("" if t["ada_sondir"] else " Data tanah masih asumsi. Sondir harus selesai sebelum pengecoran, dan hasilnya bisa mengubah tebal pelat atau cara perkuatan tanah.") + "</p></div>")
-    if catatan: w("<h3>Yang menentukan</h3><ul>" + "".join(f"<li>{e(c)}</li>" for c in catatan) + "</ul>")
-    w("</section><h2>Data yang dipakai</h2>" + _tabel(["Data", "Nilai"], [["Mutu beton", f"fc' {st['fc']} MPa, kedap air"], ["Mutu baja ulir", f"fy {st['fy']} MPa"], ["Selimut beton", "50 mm untuk pelat dasar dan dinding, 40 mm untuk pelat tutup"], ["Berat tanah", f"{_v(t['berat'])} kN/m³"], ["Sudut geser tanah", f"{t['phi']}°"], ["Muka air tanah", f"{_v(t['muka_air_tanah'])} m dari muka tanah"], ["Daya dukung izin tanah", f"{t['izin_kpa']} kPa" + ("" if t["ada_sondir"] else ", asumsi")], ["Beban di muka tanah", f"{t['beban_permukaan']} kPa, tanpa kendaraan berat"], ["Beban di pelat tutup", "5 kPa, orang dan alat ringan"], ["Gempa", f"SDS {_v(t['SDS'])}, asumsi, dipakai untuk tekanan air saat gempa"], ["Faktor beban", "Air 1,4 dan tanah 1,6"], ["Kondisi yang diperiksa", "Bak penuh tanpa tanah di luar; bak kosong dengan tekanan tanah; bak kosong dengan bak sebelah penuh"]]))
-    w("<h3>Yang tidak dihitung di sini</h3><p>Penurunan tanah, gempa rinci pada tanah, penahan galian, dan pondasi bangunan sekitar. Bagian ini untuk ahli struktur dan ahli tanah.</p>")
-    w("<h2 class=baru>Bak utama</h2>"); _bagian_struktur(M, S, w)
-    for n, ket, m, s in lain: w(f"<h2>{e(n)}</h2><p>{e(ket)}</p>"); _bagian_struktur(m, s, w)
-    L = [["D10", "500 mm", "650 mm"], ["D13", "650 mm", "850 mm"]]
-    w("<h2>Ketentuan pelaksanaan</h2>" + _tabel(["Batang", "Lewatan tegak dan pelat", "Lewatan mendatar dinding"], L) + "<ul><li>Tulangan tegak dinding menerus dari pelat dasar sampai atas, tanpa sambungan.</li><li>Di sudut luar bangunan, tulangan mendatar sisi luar dibelokkan sepanjang lewatan mendatar ke dinding sebelah.</li><li>Waterstop PVC 200 mm menerus di semua sambungan pelat dasar dan dinding.</li><li>Selongsong pipa dipasang sebelum cor. Dinding tidak boleh dibobok sesudahnya.</li></ul>")
-    w("<h3>Urutan kerja yang menentukan keamanan</h3><ol><li>Sondir, lalu cocokkan daya dukung dan muka air tanah dengan data di laporan ini.</li><li>Jaga galian tetap kering sampai semua dinding tersambung dan beton cukup umur. Bak kosong yang berdiri sendiri bisa terangkat.</li><li>Galian di dekat bangunan atau tangki yang sudah ada perlu penahan tanah. Periksa dulu kedalaman pondasinya.</li><li>Uji rembes: isi air penuh 3 hari sebelum diurug dan sebelum dilapis.</li></ol>")
-    w("<h2 class=baru>Daftar pembengkokan besi</h2><p>Panjang potong sudah dikurangi susut bengkokan. Berat belum termasuk sisa potongan.</p><h3>Bak utama</h3>" + _bbs_tabel(S)); [w(f"<h3>{e(n)}, untuk satu bak</h3>" + _bbs_tabel(s)) for n, _, _, s in lain]
-    w("<h2 class=baru>Rincian tiap dinding</h2><p>Mu adalah momen yang harus ditahan, tegak lalu mendatar. Semua kondisi diperiksa satu per satu.</p>"); ya = lambda s: f"<span class={'ok' if s == 'OK' else 'no'}>{'Aman' if s == 'OK' else 'Periksa'}</span>"
-    w(_tabel(["Dinding dan kondisi", "Tulangan perlu", "Keterangan", ""], [[e(b["uraian"]), e(str(b["nilai"])), e(_k(b["cara"])), ya(b["status"])] for b in S["baris"] if b["kelompok"] == "Dinding"]))
-    with open(file, "w", encoding="utf-8") as f: f.write(f"<!DOCTYPE html><html lang=id><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{e(judul)} - Laporan struktur</title><style>{GAYA}.dn{{display:block;break-inside:avoid;margin:14px 0;width:100%}}</style></head><body><main>" + "\n".join(o) + "</main></body></html>")
-    return file
+    from reportlab.platypus import PageBreak
+    from .laporan import Laporan, e, k, v, status
+    from .gambar import BULAN
+    t, st, kp = p["tanah"], p["struktur"], p["kop"]; tk = bool(M.tangki); ada = any(tangki.beton(s) for s in M.sel); hari = datetime.date.today(); semua = [S] + [q[3] for q in lain]; per = [b for q in semua for b in q["baris"] if b["status"] == "PERIKSA"]
+    sudut = max((b["nilai"] for q in semua for b in q["baris"] if b["uraian"].startswith("Tekanan sudut")), default=0); tunggu = sudut > t["izin_kpa"] and not per; asumsi = "" if t["ada_sondir"] else " (asumsi)"
+    l = Laporan(judul, f"Laporan hitungan struktur, revisi {p['revisi']:02d}, {hari.day} {BULAN[hari.month - 1]} {hari.year}")
+    l.tabel(["Proyek", ""], [[a, e(b)] for a, b in (("Lokasi", p["lokasi"]), ("Pemilik", p["pemilik"]), ("Perencana", p["perusahaan"] or kp["perusahaan"]), *((n.capitalize(), kp.get(n)) for n in ("digambar", "diperiksa", "arsitek", "struktur"))) if b], (25, 85))
+    q = [(f"{_n(sum(S['volume'].values()), 1)} m³", "Beton bak utama"), (f"{_n(S['kg'], 0)} kg", "Besi bak utama"), (f"{_n(S['tekanan'], 0)}" + (f" / {_n(sudut, 0)}" if sudut else "") + " kPa", "Tekanan ke tanah" + (", rata-rata / sudut terbesar" if sudut else "") + f", izin {t['izin_kpa']}{asumsi}")]
+    l.angka(q + [(f"{len(per)} periksa" if per else "Tunggu sondir" if tunggu else "Aman", "Beton dan besi aman, daya dukung tanah belum terbukti" if tunggu else "Hasil pemeriksaan" + (", dengan data tanah asumsi" if asumsi else ""))])
+    l.catatan("Baca ini dulu", "Hitungan ini untuk desain awal. Ahli struktur bersertifikat wajib memeriksa dan menandatanganinya sebelum dibangun." + (" Dinding dan rusuk tangki di sini ukuran awal, pabrik tangki wajib mengeluarkan hitungannya sendiri." if tk else "") + (" Data tanah masih asumsi. Sondir harus selesai sebelum pengecoran, dan hasilnya bisa mengubah tebal pelat, cara angkur, atau cara perkuatan tanah." if asumsi else ""))
+    if catatan: l.h3("Yang menentukan"); l.daftar([e(k(c)) for c in catatan])
+    l.h2("Data yang dipakai"); l.tabel(["Data", "Nilai"], [["Mutu beton", f"fc' {st['fc']} MPa, kedap air"], ["Mutu baja ulir", f"fy {st['fy']} MPa"], ["Selimut beton", "50 mm untuk pelat dasar dan dinding, 40 mm untuk pelat tutup"], ["Berat tanah", f"{v(t['berat'])} kN/m³"], ["Sudut geser tanah", f"{t['phi']}°"], ["Muka air tanah", f"{v(float(t['muka_air_tanah']))} m dari muka tanah"], ["Daya dukung izin tanah", f"{t['izin_kpa']} kPa" + (", asumsi" if asumsi else "")], ["Beban di muka tanah", f"{t['beban_permukaan']} kPa, tanpa kendaraan berat"], ["Beban di pelat tutup", "5 kPa, orang dan alat ringan"], ["Gempa", f"SDS {v(t['SDS'])}, asumsi, dipakai untuk tekanan air saat gempa"], ["Faktor beban", "Air 1,4 dan tanah 1,6"]]
+        + ([["Kondisi yang diperiksa", "Bak penuh tanpa tanah di luar; bak kosong dengan tekanan tanah; bak kosong dengan bak sebelah penuh"]] if ada else []) + ([["Tegangan izin dinding tangki", ", ".join(f"{q['nama']} {q['izin']:g} MPa" for n, q in tangki.BAHAN.items() if any(T["u"]["bahan"] == n for T in M.tangki))]] if tk else []), (35, 75))
+    l.i.append(PageBreak()); l.h2("Bak utama"); _bagian_struktur(l, M, S)
+    for n, ket, m, s in lain: l.i.append(PageBreak()); l.h2(n); l.p(e(k(ket))); _bagian_struktur(l, m, s)
+    if ada:
+        l.h2("Ketentuan pelaksanaan"); l.tabel(["Batang", "Lewatan tegak dan pelat", "Lewatan mendatar dinding"], [["D10", "500 mm", "650 mm"], ["D13", "650 mm", "850 mm"]], (30, 40, 40))
+        l.daftar(["Tulangan tegak dinding menerus dari pelat dasar sampai atas, tanpa sambungan.", "Di sudut luar bangunan, tulangan mendatar sisi luar dibelokkan sepanjang lewatan mendatar ke dinding sebelah.", "Waterstop PVC 200 mm menerus di semua sambungan pelat dasar dan dinding.", "Selongsong pipa dipasang sebelum cor. Dinding tidak boleh dibobok sesudahnya."])
+    l.h2("Urutan kerja yang menentukan keamanan"); q = ["Sondir, lalu cocokkan daya dukung dan muka air tanah dengan data di laporan ini."]
+    if ada: q += ["Jaga galian tetap kering, pompa pengering jalan terus sampai semua dinding tersambung dan beton cukup umur. Bak kosong yang berdiri sendiri bisa terangkat.", "Galian di dekat bangunan atau tangki yang sudah ada perlu penahan tanah. Periksa dulu kedalaman pondasinya.", "Uji rembes: isi air penuh 3 hari sebelum diurug dan sebelum dilapis."]
+    if tk: q += ["Cor pelat dudukan rata air, tunggu cukup umur, lalu turunkan tangki di atas alas pasir atau karet tipis.", "Pasang semua angkur, isi air penuh, dan uji 24 jam. Galian tetap kering selama itu.", "Urug pasir tanpa batu tajam lapis demi lapis 30 cm di semua sisi, sambil muka air di dalam tangki dijaga lebih tinggi dari urugan.", "Jangan menguras tangki saat air tanah tinggi. Kalau harus, kuras satu ruang saja."]
+    l.daftar(q, True)
+    l.h3("Yang tidak dihitung di sini"); l.p("Penurunan tanah, gempa rinci pada tanah, penahan galian, dan pondasi bangunan sekitar. Bagian ini untuk ahli struktur dan ahli tanah.")
+    l.i.append(PageBreak()); l.h2("Daftar pembengkokan besi"); l.p("Panjang potong sudah dikurangi susut bengkokan. Berat belum termasuk sisa potongan."); l.p("<b>Bak utama</b>"); _bbs_tabel(l, S)
+    for n, _, _, s in lain: l.h3(f"{n}, untuk satu bak"); _bbs_tabel(l, s)
+    D = [b for b in S["baris"] if b["kelompok"] == "Dinding"]
+    if D: l.i.append(PageBreak()); l.h2("Rincian tiap dinding"); l.p("Mu adalah momen yang harus ditahan, tegak lalu mendatar. Semua kondisi diperiksa satu per satu."); l.tabel(["Dinding dan kondisi", "Tulangan perlu", "Keterangan", ""], [[e(k(b["uraian"])), e(str(b["nilai"])), e(k(b["cara"])), status(b["status"])] for b in D], (32, 32, 37, 9))
+    return l.simpan(file)

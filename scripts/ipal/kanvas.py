@@ -2,6 +2,7 @@
 vektor, DXF, atau JSON untuk LayOut. Satu sumber, jadi ketiganya selalu sama. Semua warna dan arsir berupa bidang dan garis, tidak
 pernah gambar tempelan, supaya tetap tajam waktu diperbesar."""
 import json, math, os, re, sys
+from shapely import affinity
 from shapely.geometry import LineString, MultiLineString, Polygon, box, Point
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
@@ -68,7 +69,7 @@ def _acak(i, j, k=0): v = math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.545
 
 class Lembar:
     def __init__(self, no, judul, skala="", ukuran=A3):
-        self.no, self.judul, self.skala, self.ukuran = no, judul, skala, ukuran; self.isi = []; self.kotak = []; self.berlatar = set(); self.penunjuk = []; self.catatan = None; self.satuan = no[:2] in ("PL", "EL") or no in ("AR-0101", "AR-0102")
+        self.no, self.judul, self.skala, self.ukuran = no, judul, skala, ukuran; self.isi = []; self.kotak = []; self.berlatar = set(); self.butir = []; self.penunjuk = []; self.catatan = None; self.satuan = no[:2] in ("PL", "EL") or no in ("AR-0101", "AR-0102")
 
     # ---- bentuk dasar
     def garis(self, pts, t="tipis", w=TEPI, putus=None, lapis="MODEL", isi=None, tutup=False):
@@ -92,7 +93,7 @@ class Lembar:
         L = lebar_teks(s, h, tebal); x0 = {"kiri": x, "tengah": x - L / 2, "kanan": x - L}[rata]; k = (x0, y - h * .1, x0 + L, y + h * .85) if not putar else (x - h * .85, y - L / 2 if rata == "tengah" else y, x + h * .1, y + L / 2 if rata == "tengah" else y + L)
         if latar: self.garis([(k[0] - .5, k[1] - .35), (k[2] + .5, k[1] - .35), (k[2] + .5, k[3] + .55), (k[0] - .5, k[3] + .55)], 0, isi=PUTIH, tutup=True, lapis=lapis)
         self.isi.append(dict(j="teks", p=(round(x, 3), round(y, 3)), s=s, h=h, rata=rata, tebal=tebal, w=w, lapis=lapis, putar=putar))
-        if cek: self.kotak.append((box(*k), s)); self.berlatar |= {len(self.kotak) - 1} if latar else set()
+        if cek: self.butir.append((len(self.isi) - 1, latar)); self.kotak.append((box(*k), s)); self.berlatar |= {len(self.kotak) - 1} if latar else set()
         return L
 
     def paragraf(self, x, y, s, lebar, t="label", tebal=False, jarak=1.75, **k):
@@ -302,6 +303,26 @@ class Lembar:
         return y - math.ceil(len(kunci) / n) * 5.6 - 3
 
     # ---- pemeriksaan tumpang tindih
+    def rapikan(self, jauh=9):
+        """geser sedikit tulisan yang masih bertumpuk atau keluar bingkai ke tempat kosong terdekat; dipanggil sebelum kop digambar"""
+        W, H = self.ukuran; tepi = box(BINGKAI[0], BINGKAI[1], W - 50.5, H - 6.5); pipa = [LineString(q["p"]) for q in self.isi if q["j"] == "garis" and q["t"] == .35 and not q["isi"]] if self.no.startswith(("PL-0100", "PL-0101")) else []
+        g = [k[0].buffer(-.12) for k in self.kotak]; langkah = sorted(((x * .7, y * .7) for x in range(-int(jauh / .7), int(jauh / .7) + 1) for y in range(-int(jauh / .7), int(jauh / .7) + 1)), key=lambda q: abs(q[0]) + abs(q[1])); T = STRtree(g) if g else None
+        tindih = lambda a, lain: any(a.intersects(q) and a.intersection(q).area > .15 for q in lain); kena = lambda i, a: not tepi.covers(a) or (i not in self.berlatar and any(a.intersects(q) for q in pipa))
+        def geser(i):
+            a = g[i]; dekat = [g[j] for j in range(len(g)) if j != i and g[j].distance(a) < jauh * 1.5]
+            for dx, dy in langkah:
+                b = affinity.translate(a, dx, dy)
+                if not kena(i, b) and not tindih(b, dekat): return abs(dx) + abs(dy), dx, dy
+        def pakai(i, q):
+            _, dx, dy = q; n, latar = self.butir[i]; g[i] = affinity.translate(g[i], dx, dy); self.kotak[i] = (affinity.translate(self.kotak[i][0], dx, dy), self.kotak[i][1]); t = self.isi[n]; t["p"] = (round(t["p"][0] + dx, 3), round(t["p"][1] + dy, 3))
+            if latar: self.isi[n - 1]["p"] = [(round(x + dx, 3), round(y + dy, 3)) for x, y in self.isi[n - 1]["p"]]
+        for i in range(len(g)):
+            if kena(i, g[i]) and (q := geser(i)): pakai(i, q)
+        for i in range(len(g)):
+            for j in T.query(g[i]) if T else ():
+                if j > i and tindih(g[i], [g[j]]):
+                    q = [(v, k) for k in (i, j) if (v := geser(k))]
+                    if q: v, k = min(q, key=lambda q: q[0][0]); pakai(k, v)
     def periksa(self):
         o = []; g = [k[0].buffer(-.12) for k in self.kotak]; T = STRtree(g) if g else None
         for i, a in enumerate(g):

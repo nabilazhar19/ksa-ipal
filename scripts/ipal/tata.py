@@ -4,6 +4,7 @@ import math
 from . import geo
 from .geo import balok, kotak, tabung, silinder, putar, hadapkan, volume, bidang_miring
 from .pipa import Jaringan, rekap
+from . import tangki
 
 TAG = {"dasar": "01 Beton - Pelat dasar", "dinding": "02 Beton - Dinding dan sekat", "tutup": "03 Beton - Pelat tutup", "lk": "04 Lantai kerja", "isi": "05 Kerucut dan adukan sudut",
        "sekat": "06 Sekat ringan dan bata", "media": "07 Media sarang tawon", "settler": "08 Tube settler", "alat": "09 Peralatan", "limbah": "10 Pipa air limbah", "udara": "11 Pipa udara dan diffuser",
@@ -19,7 +20,7 @@ TEMBUS = {"air": .28, "tanah": .75}
 class Model:
     def __init__(self):
         self.benda, self.definisi, self.pasang, self.sel, self.alat, self.label, self.padat, self.volume = [], {}, [], [], [], [], [], {}
-        self.beton, self.catatan, self.garis, self.titik, self.settler = {}, [], {}, None, None
+        self.beton, self.catatan, self.garis, self.titik, self.settler = {}, [], {}, None, None; self.tangki, self.kulit = [], []
 
     def tambah(self, nama, tag, bagian, info="", padat=False):
         """bagian: [(bahan, muka), ...]"""
@@ -41,40 +42,42 @@ class Model:
 
 def beton_dari_sel(M, sekat=(), tutup=(), t_tutup=120):
     """dinding, pelat dasar, dan lantai kerja dari sel mana pun. Sel yang bersebelahan dengan jarak = tebal dinding otomatis berbagi dinding."""
+    semua, sel = M.sel, [s for s in M.sel if tangki.beton(s)]
     luar = lambda s: [s["x0"] - s["t"], s["x1"] + s["t"], s["y0"] - s["t"], s["y1"] + s["t"]]
     dalam = lambda s: [s["x0"], s["x1"], s["y0"], s["y1"]]
-    for i, a in enumerate(M.sel):
-        for b in M.sel[i + 1:]:
+    for i, a in enumerate(semua):
+        for b in semua[i + 1:]:
             if a["x0"] < b["x1"] and b["x0"] < a["x1"] and a["y0"] < b["y1"] and b["y0"] < a["y1"]: raise SystemExit(f"Sel {a['nama']} dan {b['nama']} bertumpuk.")
             dx = max(b["x0"] - a["x1"], a["x0"] - b["x1"]); dy = max(b["y0"] - a["y1"], a["y0"] - b["y1"]); g = max(dx, dy)
             if 0 <= g < min(a["t"], b["t"]) - 1: raise SystemExit(f"Dinding antara {a['nama']} dan {b['nama']} cuma {g:.0f} mm, lebih tipis dari {min(a['t'], b['t'])} mm.")
-    top = max(s["atas"] for s in M.sel) + 1000
-    for z in sorted({s["dasar"] for s in M.sel}, reverse=True):
-        ss = [s for s in M.sel if s["dasar"] == z]; bawah = [luar(s) + [s["dasar"] - s["td"] - 60, top] for s in M.sel if s["dasar"] < z]
+    top = max(s["atas"] for s in semua) + 1000
+    for z in sorted({s["dasar"] for s in sel}, reverse=True):
+        ss = [s for s in sel if s["dasar"] == z]; bawah = [luar(s) + [s["dasar"] - s["td"] - 60, top] for s in sel if s["dasar"] < z]
         M.solid(f"Pelat dasar {z / 1000:+.2f}".replace(".", ","), "dasar", "beton2", [luar(s) + [z - s["td"], z] for s in ss], bawah, "Tebal mengikuti hitungan struktur", "dasar")
         M.volume[f"Lantai kerja {z / 1000:+.2f}".replace(".", ",")] = M.solid(f"Lantai kerja {z / 1000:+.2f}".replace(".", ","), "lk", "lk", [luar(s) + [z - s["td"] - 50, z - s["td"]] for s in ss], bawah)
-    lub = [dalam(s) + [s["dasar"], top] for s in M.sel]
+    lub = [dalam(s) + [s["dasar"], top] for s in sel]
     tt = [q["kotak"] for q in tutup]
     # sekat ada di dalam sel, jadi lubang sel dipecah: sekat ditulis sebagai benda sendiri
-    M.solid("Dinding beton", "dinding", "beton", [luar(s) + [s["dasar"], s["atas"]] for s in M.sel], lub, "Tebal mengikuti hitungan struktur", "dinding")
+    if sel: M.solid("Dinding beton", "dinding", "beton", [luar(s) + [s["dasar"], s["atas"]] for s in sel], lub, "Tebal mengikuti hitungan struktur", "dinding")
     for q in sekat: M.solid(q["nama"], "dinding", "beton", [q["kotak"]], q.get("lubang", []), q.get("info", ""), "sekat")
     for q in tutup: M.solid(q["nama"], "tutup", "beton", [q["kotak"]], q.get("lubang", []), q.get("info", ""), "tutup")
 
 
-def bangun(p, h):
+def bangun(p, h, klem=True):
     """p = data proyek, h = hasil proses.hitung -> Model"""
     M = Model()
     if p["susunan"] == "bawaan": _bawaan(M, p, h)
     _tambahan(M, p)
     if not M.sel: raise SystemExit("Belum ada bak. Isi tambahan.sel di proyek.json untuk susunan bebas.")
     if p["susunan"] != "bawaan":
-        beton_dari_sel(M, p["tambahan"].get("sekat", []), p["tambahan"].get("tutup", []))
-        M.jar = Jaringan(M, M.padat); _pipa_tambahan(M, p); M.pipa_log = M.jar.pasang()
+        beton_dari_sel(M, p["tambahan"].get("sekat", []), p["tambahan"].get("tutup", [])); tangki.bangun(M, p)
+        M.jar = Jaringan(M, M.padat, kulit=M.kulit, klem=klem); _pipa_tambahan(M, p); M.pipa_log = M.jar.pasang()
         for s in M.sel:
-            if s["air"] is not None: M.tambah("Air " + s["nama"], "air", [("air", kotak(s["x0"], s["x1"], s["y0"], s["y1"], s["dasar"], s["air"]))])
+            if s["air"] is not None: M.tambah("Air " + s["nama"], "air", [("air", tangki.air(s))])
             M.label.append(dict(teks=s["nama"].upper(), p=[(s["x0"] + s["x1"]) / 2, (s["y0"] + s["y1"]) / 2, s["atas"] + 1200]))
     if p["letak"].get("putar"): putar_180(M)
     M.rekap = rekap(M); M.luar = [min(s["x0"] - s["t"] for s in M.sel), max(s["x1"] + s["t"] for s in M.sel), min(s["y0"] - s["t"] for s in M.sel), max(s["y1"] + s["t"] for s in M.sel)]
+    for q in M.tangki: M.luar = [min(M.luar[0], q["plat"][0]), max(M.luar[1], q["plat"][1]), min(M.luar[2], q["plat"][2]), max(M.luar[3], q["plat"][3])]
     return M
 
 
@@ -104,10 +107,10 @@ def putar_180(M):
 def _tambahan(M, p):
     t = p["tambahan"]; st = p["struktur"]
     for s in t.get("sel", []):
-        M.tambah_sel(s["id"], s["nama"], s["x0"], s["x1"], s["y0"], s["y1"], s["dasar"], s["atas"], s.get("air"), s.get("t", st["t_dinding"]), s.get("td", st["t_dasar"]))
+        M.tambah_sel(s["id"], s["nama"], s["x0"], s["x1"], s["y0"], s["y1"], s["dasar"], s["atas"], s.get("air"), s.get("t", st["t_dinding"] if tangki.beton(s) else {"frp": 10, "baja": 8}.get(s.get("bahan"), 10)), s.get("td", st["t_dasar"]), **({} if tangki.beton(s) else dict(bahan=s["bahan"], bentuk=s.get("bentuk"), _td=s.get("td"), **{k: s[k] for k in ("lebih", "pelat_tutup") if k in s})))
         c = M.sel[-1]
         if s.get("media"): _media_sel(M, c, s["media"] if isinstance(s["media"], dict) else {})
-        if s.get("diffuser"): M.alat.append(dict(kode=f"DF-{s['id']}", nama="Diffuser 9 inci EPDM", spek="Gelembung halus, pipa rata lantai", jumlah=s["diffuser"], kw=0, bq="diffuser"))
+        if s.get("diffuser"): M.alat.append(dict(kode=f"DF-{s['id']}", nama="Diffuser 9 inci EPDM", spek="Gelembung halus, pipa rata lantai", jumlah=int(s["diffuser"]), kw=0, bq="diffuser"))
     for a in t.get("alat", []):
         b = []
         for q in a["bentuk"]:
@@ -115,15 +118,18 @@ def _tambahan(M, p):
             if q["jenis"] == "kotak": b.append((w, kotak(*q["ukuran"])))
             elif q["jenis"] == "silinder": b.append((w, silinder(*q["ukuran"])))
             elif q["jenis"] == "tabung": b.append((w, tabung(q["titik"], q["od"])))
-        M.tambah(f"{a['kode']} {a['nama']}", a.get("tag", "alat"), b, a.get("spek", "")); M.alat.append(dict(kode=a["kode"], nama=a["nama"], spek=a.get("spek", ""), jumlah=a.get("jumlah", 1), kw=a.get("kw", 0), bq=a.get("bq"), bab=a.get("bab")))
+        M.tambah(f"{a['kode']} {a['nama']}", a.get("tag", "alat"), b, a.get("spek", "")); M.alat.append(dict(kode=a["kode"], nama=a["nama"], spek=a.get("spek", ""), lajur=a.get("lajur", 1), jumlah=a.get("jumlah", 1), kw=a.get("kw", 0), bq="blower_kecil" if a.get("bq") == "blower" and a.get("kw", 0) < .3 else a.get("bq"), bab=a.get("bab")))
 
 
 def _media_sel(M, s, o):
     """media sarang tawon selebar bak untuk sel bebas: {x0, x1, bawah, lapis, aerob}"""
     x0, x1 = o.get("x0", s["x0"]), o.get("x1", s["x1"]); z0 = s["dasar"] + o.get("bawah", 700); z1 = z0 + 600 * o.get("lapis", 2); n = s["nama"].lower()
+    
+    if o.get("apung"):      # media bergerak: dihitung volumenya, digambar sebagai bidang sebar
+        v = (s["x1"] - s["x0"]) * (s["y1"] - s["y0"]) * (s["air"] - s["dasar"]) / 1e9 * o["apung"]; M.volume[f"Apung {n}"] = v; M.tambah(f"Media bergerak {n}", "media", [("mediaae", kotak(x0 + 60 + (x1 - x0 - 200) * ((i * 7) % 20) / 19, x0 + 140 + (x1 - x0 - 200) * ((i * 7) % 20) / 19, s["y0"] + 60 + (s["y1"] - s["y0"] - 200) * ((i * 3) % 10) / 9, s["y0"] + 140 + (s["y1"] - s["y0"] - 200) * ((i * 3) % 10) / 9, s["dasar"] + 500 + (s["air"] - s["dasar"] - 700) * (i % 7) / 6, s["dasar"] + 580 + (s["air"] - s["dasar"] - 700) * (i % 7) / 6)) for i in range(20)], f"HDPE 500 m2/m3, isi {o['apung'] * 100:.0f}% volume, ditahan saringan di pipa keluar"); return
     if s["air"] is not None and z1 > s["air"] - 100: raise SystemExit(f"Media di {s['nama']} lebih tinggi dari muka air.")
     M.tambah(f"Media sarang tawon {n}", "media", [("mediaae" if o.get("aerob") else "mediaan", kotak(x0 + 5, x1 - 5, s["y0"] + 5, s["y1"] - 5, z0, z1))], f"PVC 225 m2/m3, {o.get('lapis', 2)} lapis"); M.volume[f"Media {n}"] = (x1 - x0) * (s["y1"] - s["y0"]) * (z1 - z0) / 1e9
-    k = max(2, math.ceil((x1 - x0) / 1000) + 1); b = [("galv", kotak(x, x + 50, s["y0"], s["y1"], z0 - 50, z0)) for x in [x0 + (x1 - x0 - 50) * i / (k - 1) for i in range(k)]]; M.tambah(f"Rangka media {n}", "media", b, "Siku galvanis 50.50.5, diangkur ke dinding"); M.volume[f"Rangka media {n} (m)"] = k * (s["y1"] - s["y0"]) / 1000
+    k = max(2, math.ceil((x1 - x0) / 1000) + 1); b = [("galv", kotak(x, x + 50, s["y0"], s["y1"], z0 - 50, z0)) for x in [x0 + (x1 - x0 - 50) * i / (k - 1) for i in range(k)]]; M.tambah(f"Rangka media {n}", "media", b, "Siku galvanis 50.50.5, diangkur ke dinding" if tangki.beton(s) else "Dudukan media dari pabrik tangki"); M.volume[f"Rangka media {n} (m)"] = k * (s["y1"] - s["y0"]) / 1000
 
 
 def _pipa_tambahan(M, p):
@@ -418,7 +424,7 @@ def _depan(M, p, h, G):
         ujung = [[b["x0"] + 200, y, z], [b["x0"] + 200, y, z - 500]] if b else [[G["x1"] + 200, y, z], [G["x1"] + 200, y, z - 300]]
         M.jar.pipa(f"Pipa {a['nama']} ke {b['nama'] if b else 'pemisah lemak'}", *warna, [[a["x1"] - 200, y, z - 400], [a["x1"] - 200, y, z], *ujung], dari=a["id"], ke=b["id"] if b else "GT")
     for s, u in zip(baru, us):
-        M.tambah("Air " + s["nama"], "air", [("air", kotak(s["x0"], s["x1"], s["y0"], s["y1"], s["dasar"], s["air"]))]); M.label.append(dict(teks=s["nama"].upper(), p=[(s["x0"] + s["x1"]) / 2, y, 2800]))
+        M.tambah("Air " + s["nama"], "air", [("air", tangki.air(s))]); M.label.append(dict(teks=s["nama"].upper(), p=[(s["x0"] + s["x1"]) / 2, y, 2800]))
         cx = (s["x0"] + s["x1"]) / 2
         if u.get("aduk"):
             M.tambah(f"MX-{s['id']} Pengaduk {s['nama']}", "alat", [("galv", kotak(cx - 60, cx + 60, s["y0"] - T, s["y1"] + T, s["atas"], s["atas"] + 100)), ("biru", silinder(cx, y, s["atas"] + 100, s["atas"] + 450, 200)), ("baja", silinder(cx, y, s["dasar"] + 400, s["atas"], 40)), ("baja", kotak(cx - 250, cx + 250, y - 40, y + 40, s["dasar"] + 400, s["dasar"] + 412))], u.get("spek_aduk", "Pengaduk, daya dari vendor"))

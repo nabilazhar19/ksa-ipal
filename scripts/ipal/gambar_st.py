@@ -6,6 +6,7 @@ from shapely.geometry import box, LineString
 from shapely.ops import unary_union
 from shapely import affinity
 from . import pandang as V
+from .tangki import beton
 from .kanvas import WARNA_DASAR, ISI, PUTIH, TINGGI, besar, bungkus, lebar_teks, peil
 
 _n = lambda v, k=1: f"{v:,.{k}f}".replace(",", "x").replace(".", ",").replace("x", ".")
@@ -20,14 +21,24 @@ def nama_besi(b): j = f"D{b['d']}" + (f"-{b['s']}" if b["s"] else ""); return {"
 
 
 class Struktur:
-    def daftar_struktur(self, A):
-        S = self.S; b = self.p["susunan"] == "bawaan"; A("ST-0101", "DENAH GALIAN DAN URUTAN COR", self.st_galian); A("ST-0102", "PENULANGAN PELAT DASAR", self.st_dasar); n = 3
-        for j, q in self.lembar_dinding(b): A(f"ST-01{n:02d}", j, lambda l, q=q: self.st_dinding(l, *q)); n += 1
-        if any(t["elemen"] in ("Sekat", "Pelat tutup") for t in S["batang"]): A(f"ST-01{n:02d}", "PENULANGAN SEKAT, PELAT TUTUP, DAN PELAT INJAK" if b else "PENULANGAN SEKAT DAN PELAT TUTUP", self.st_tutup); n += 1
-        A(f"ST-01{n:02d}", "STANDAR PENULANGAN", self.st_standar); n += 1
+    def daftar_struktur(self, A0):
+        """lembar beton dibuat dari bak beton dan pelat dudukan tangki; lembar tangki pabrikan menyusul"""
+        S = self.S; b = self.p["susunan"] == "bawaan"; adb = any(beton(s) for s in self.M.sel); tk = bool(self.M.tangki)
+        def A(no, j, f, pelat=True):
+            def g(l):
+                with self.sel_beton(pelat): f(l)
+            A0(no, j, g if tk else f)
+        if adb: A("ST-0101", "DENAH GALIAN DAN URUTAN COR", self.st_galian)
+        A("ST-0102", "PENULANGAN PELAT DASAR" if adb else "PENULANGAN PELAT DUDUKAN", self.st_dasar); n = 3
+        if adb:
+            with self.sel_beton(False): D = self.lembar_dinding(b)
+            for j, q in D: A(f"ST-01{n:02d}", j, lambda l, q=q: self.st_dinding(l, *q), False); n += 1
+        if any(t["elemen"] in ("Sekat", "Pelat tutup") for t in S["batang"]): A(f"ST-01{n:02d}", "PENULANGAN SEKAT, PELAT TUTUP, DAN PELAT INJAK" if b else "PENULANGAN SEKAT DAN PELAT TUTUP" if adb else "PENULANGAN PELAT TUTUP", self.st_tutup); n += 1
+        if adb: A(f"ST-01{n:02d}", "STANDAR PENULANGAN", self.st_standar, False); n += 1
         if any(t["elemen"] == "Dudukan alat" for t in S["batang"]): A(f"ST-01{n:02d}", "DUDUKAN FILTER, PANEL, DAN BLOWER" if b else "DUDUKAN ALAT", self.st_dudukan)
         m = 40; k = math.ceil(len(S["bbs"]) / m)
         for i in range(k): A(f"ST-02{i + 1:02d}", "BAR BENDING SCHEDULE" + (f" {i + 1}" if k > 1 else ""), lambda l, i=i: self.st_bbs(l, i, m))
+        if tk: self.daftar_tangki(A0)
 
     # ---------------------------------------------------------------- alat bantu
     def beton(self, l, arah, c, w, x, y, n, tanah=True):
@@ -147,7 +158,7 @@ class Struktur:
 
     # ---------------------------------------------------------------- galian
     def st_galian(self, l):
-        M, S = self.M, self.S; X0, X1, Y0, Y1 = M.luar; r = 600; n = self.muat((X0 - r, Y0 - r, X1 + r, Y1 + r), 222, 122, 50); l.skala = f"1 : {n}"; s = 1 / n; f = V.Ke(s, 50 - (X0 - r) * s, Y(38) - (Y1 + r) * s); K = lambda a, b, c, d, t, isi, **k: l.kotak_isi(*f(a, c), *f(b, d), t, isi, **k); K(X0 - r, X1 + r, Y0 - r, Y1 + r, .3, ISI["tanah"]); z = sorted({q["dasar"] - q["td"] for q in M.sel}); w = {v: tuple(int(200 + (i * 26 / max(1, len(z) - 1))) - d for d in (0, 4, 14)) for i, v in enumerate(z)}; w = {v: (max(200, 226 - 13 * (len(z) - 1 - i)), max(196, 222 - 13 * (len(z) - 1 - i)), max(186, 212 - 13 * (len(z) - 1 - i))) for i, v in enumerate(z)}
+        M, S = self.M, self.S; X0, X1, Y0, Y1 = M.luar; r = 600; n = self.muat((X0 - r, Y0 - r, X1 + r, Y1 + r), 222, 122, self.nmin); l.skala = f"1 : {n}"; s = 1 / n; f = V.Ke(s, 50 - (X0 - r) * s, Y(38) - (Y1 + r) * s); K = lambda a, b, c, d, t, isi, **k: l.kotak_isi(*f(a, c), *f(b, d), t, isi, **k); K(X0 - r, X1 + r, Y0 - r, Y1 + r, .3, ISI["tanah"]); z = sorted({q["dasar"] - q["td"] for q in M.sel}); w = {v: tuple(int(200 + (i * 26 / max(1, len(z) - 1))) - d for d in (0, 4, 14)) for i, v in enumerate(z)}; w = {v: (max(200, 226 - 13 * (len(z) - 1 - i)), max(196, 222 - 13 * (len(z) - 1 - i)), max(186, 212 - 13 * (len(z) - 1 - i))) for i, v in enumerate(z)}
         for q in sorted(M.sel, key=lambda q: -(q["dasar"] - q["td"])): t = q["t"]; K(q["x0"] - t, q["x1"] + t, q["y0"] - t, q["y1"] + t, .2, w[q["dasar"] - q["td"]])
         for q in M.sel: K(q["x0"], q["x1"], q["y0"], q["y1"], "tipis", None, putus=[1, .7])
         for q in M.sel:
@@ -198,7 +209,7 @@ class Struktur:
 
     # ---------------------------------------------------------------- pelat dasar
     def st_dasar(self, l):
-        M = self.M; X0, X1, Y0, Y1 = M.luar; w = (X0, Y0, X1, Y1); n = self.muat(w, 192, 100, 50); l.skala = f"1 : {n}"; s = 1 / n; T = [b for b in self.S["batang"] if b["elemen"] == "Pelat dasar"]; semua = set(); fl = {}
+        M = self.M; X0, X1, Y0, Y1 = M.luar; w = (X0, Y0, X1, Y1); n = self.muat(w, 192, 100, self.nmin); l.skala = f"1 : {n}"; s = 1 / n; T = [b for b in self.S["batang"] if b["elemen"] == "Pelat dasar"]; semua = set(); fl = {}
         for b in T:
             m = np.mean(max(zip(b["pts"], b["pts"][1:]), key=lambda q: math.dist(*q)), axis=0); q = min((k for k in M.sel if k["x0"] - k["t"] - 1 <= m[0] <= k["x1"] + k["t"] + 1 and k["y0"] - k["t"] - 1 <= m[1] <= k["y1"] + k["t"] + 1), key=lambda k: abs(k["dasar"] - k["td"] / 2 - m[2]), default=M.sel[0]); fl[id(b)] = "a" if m[2] > q["dasar"] - q["td"] / 2 else "b"
         for sisi, t0, jd in (("a", 14, "TULANGAN ATAS PELAT DASAR"), ("b", 14 + max((Y1 - Y0) / n + 43, 136), "TULANGAN BAWAH PELAT DASAR")):
@@ -246,7 +257,7 @@ class Struktur:
             if a: o.append(("PENULANGAN DINDING PANJANG DAN TENGAH", ([(f"POTONGAN DINDING PANJANG DAN TENGAH (POTONGAN {a[0]})", "timur", a[2], (-120, z([s["AE"], s["AN"]])[0], G["y5"] + 120, s["AE"]["atas"] + 60))], (G["x4"] - 150, 0, G["x7"], G["y5"]))))
             if g: o.append(("PENULANGAN DINDING LINTANG, PENAMPUNG, GREASE TRAP", ([(f"POTONGAN PENAMPUNG DAN GREASE TRAP (POTONGAN {g[0]})", "timur", g[2], (-15, z([s["PN"], s["GT"]])[0], G["y5"] + 120, s["PN"]["atas"] + 60))] + ([(f"POTONGAN DINDING BARAT PENAMPUNG (POTONGAN {pj[0]})", "selatan", pj[2], (-120, z([s["PN"]])[0], G["x3"] + 150, 300))] if pj else []), None)))
             if o: return o
-        for i, q in enumerate(self.pot):
+        for i, q in enumerate(q for q in self.pot if self.kena("selatan" if q[1] == 1 else "timur", q[2])):
             ar = "selatan" if q[1] == 1 else "timur"; ss = self.kena(ar, q[2]); uv = [self._uv(ar, s) for s in ss]; t = ss[0]["t"]; w = (min(u for u, _ in uv) - t - 120, z(ss)[0], max(v for _, v in uv) + t + 120, z(ss)[1]); o.append((f"PENULANGAN DINDING, POTONGAN {q[0]}", ([(f"PENULANGAN POTONGAN {q[0]}", ar, q[2], w)], (*np.array(M.luar)[[0, 2]], *np.array(M.luar)[[1, 3]]) if i == 0 else None)))
         return o
 
